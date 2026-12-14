@@ -25,11 +25,19 @@ public final class Preferences {
     }
     /// Seconds between nudges, within `intervalRange`.
     public var jiggleInterval: TimeInterval {
-        didSet { save(jiggleInterval, old: oldValue, Key.jiggleInterval, .cursor) }
+        didSet {
+            let clamped = jiggleInterval.clamped(to: Self.intervalRange)
+            if clamped != jiggleInterval { jiggleInterval = clamped; return }
+            save(jiggleInterval, old: oldValue, Key.jiggleInterval, .cursor)
+        }
     }
     /// Seconds of inactivity before the helper acts, within `thresholdRange`. 0 means immediately.
     public var idleThreshold: TimeInterval {
-        didSet { save(idleThreshold, old: oldValue, Key.idleThreshold, .cursor) }
+        didSet {
+            let clamped = idleThreshold.clamped(to: Self.thresholdRange)
+            if clamped != idleThreshold { idleThreshold = clamped; return }
+            save(idleThreshold, old: oldValue, Key.idleThreshold, .cursor)
+        }
     }
     public var showCountdown: Bool {
         didSet { save(showCountdown, old: oldValue, Key.showCountdown, .statusItem) }
@@ -48,14 +56,22 @@ public final class Preferences {
     }
     /// Battery percentage, within `batteryLevelRange`.
     public var stopBelowLevel: Int {
-        didSet { save(stopBelowLevel, old: oldValue, Key.stopBelowLevel, .battery) }
+        didSet {
+            let clamped = stopBelowLevel.clamped(to: Self.batteryLevelRange)
+            if clamped != stopBelowLevel { stopBelowLevel = clamped; return }
+            save(stopBelowLevel, old: oldValue, Key.stopBelowLevel, .battery)
+        }
     }
     public var restoreLastSession: Bool {
         didSet { save(restoreLastSession, old: oldValue, Key.restoreLastSession, .other) }
     }
     /// Length of the last custom session, used as the starting value next time.
     public var lastCustomDuration: TimeInterval {
-        didSet { save(lastCustomDuration, old: oldValue, Key.lastCustomDuration, .other) }
+        didSet {
+            let clamped = lastCustomDuration.clamped(to: 60...86_400)
+            if clamped != lastCustomDuration { lastCustomDuration = clamped; return }
+            save(lastCustomDuration, old: oldValue, Key.lastCustomDuration, .other)
+        }
     }
     /// The running session, kept so it can be resumed after a relaunch.
     public var savedSession: SavedSession? {

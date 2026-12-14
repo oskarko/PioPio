@@ -710,6 +710,26 @@
           }
         }
       }
+    },
+    "Cursor: paused while the Mac is locked": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor: en pausa mientras el Mac está bloqueado"
+          }
+        }
+      }
+    },
+    "macOS refused to keep the Mac awake. Try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no ha permitido mantener el Mac despierto. Inténtalo de nuevo."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

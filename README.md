@@ -51,6 +51,7 @@ fight a real mouse.**
     to 1 h) from a single timer;
   - **stops instantly** when you move the mouse, type, click or scroll, and only resumes after the full
     threshold has passed again;
+  - **pauses while the Mac is locked**, and lets the display sleep until you unlock it;
   - even with *Immediately*, it never acts within 2 s of real input.
 - **Onboarding** for the Accessibility permission: a short window that explains why it is needed and
   notices the moment you grant it.
@@ -213,8 +214,8 @@ changes:
 **Project and signing**
 - [ ] Move from the SwiftPM-and-script build to an Xcode project (archive, upload, versioning)
 - [ ] Register the bundle ID and sign with the distribution certificate
-- [ ] Universal binary (Apple silicon + Intel)
-- [ ] Enable **Hardened Runtime**
+- [x] Universal binary (Apple silicon + Intel)
+- [x] Enable **Hardened Runtime**
 
 **Sandbox and permissions**
 - [ ] Enable **App Sandbox** (required for the Mac App Store)

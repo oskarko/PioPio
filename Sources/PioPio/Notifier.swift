@@ -50,15 +50,17 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         case .lowBattery(let level):
             body = String(localized: "The battery is at \(level.formatted(.percent)).")
         }
-        post(title: String(localized: "PíoPío stopped"), body: body, category: Self.category)
+        // No category here: a battery stop must not offer "keep awake more" actions that
+        // would restart the session and defeat the rule that just stopped it.
+        post(title: String(localized: "PíoPío stopped"), body: body, category: nil)
     }
 
-    private func post(title: String, body: String, category: String) {
+    private func post(title: String, body: String, category: String?) {
         guard let center else { return }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        content.categoryIdentifier = category
+        if let category { content.categoryIdentifier = category }
         content.sound = .default
         center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
     }

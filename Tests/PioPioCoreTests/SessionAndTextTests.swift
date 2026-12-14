@@ -109,6 +109,20 @@ struct SettingsTests {
         #expect(settings.hotKey == .default)
     }
 
+    @Test func outOfRangeValuesAreClampedOnSet() {
+        let settings = Preferences(defaults: makeDefaults())
+        settings.jiggleInterval = 0
+        #expect(settings.jiggleInterval == Preferences.intervalRange.lowerBound)
+        settings.jiggleInterval = 99_999
+        #expect(settings.jiggleInterval == Preferences.intervalRange.upperBound)
+        settings.idleThreshold = -5
+        #expect(settings.idleThreshold == 0)
+        settings.stopBelowLevel = 1
+        #expect(settings.stopBelowLevel == Preferences.batteryLevelRange.lowerBound)
+        settings.lastCustomDuration = 10
+        #expect(settings.lastCustomDuration == 60)
+    }
+
     @Test func reportsWhatChanged() {
         let settings = Preferences(defaults: makeDefaults())
         var changes: [Preferences.Change] = []

@@ -8,8 +8,9 @@ import Foundation
 /// - Never acts before `idleThreshold` seconds of real inactivity, counted from `reset`
 ///   (a threshold of 0 starts right away, but still requires `minimumQuiet` seconds without input).
 /// - Never asks for a nudge more often than `interval`.
-/// - Any real input (an event that is not our own nudge, or the cursor leaving the spot where we
-///   left it) restarts the full threshold.
+/// - Any real input restarts the full threshold: keyboard, clicks and scroll always count,
+///   mouse movement counts once it is clearly not our own nudge, and so does the cursor
+///   leaving the spot where we left it.
 public struct IdlePolicy: Sendable {
     public enum Decision: Equatable, Sendable {
         /// The user is (or was recently) active; the helper may act in `remaining` seconds.
@@ -22,7 +23,8 @@ public struct IdlePolicy: Sendable {
 
     /// Minimum quiet time, even with a threshold of 0, so a nudge can never fight a real mouse.
     public static let minimumQuiet: TimeInterval = 2
-    /// Input events up to this long after our own nudge are considered to be the nudge itself.
+    /// Mouse-moved events up to this long after our own nudge are considered to be the nudge
+    /// itself. Other input (keys, clicks, scroll) is never ours, so it needs no grace.
     public static let ownEventGrace: TimeInterval = 0.75
     /// Cursor movement (in points) above this is treated as the user moving the mouse.
     public static let movementTolerance: CGFloat = 1.5
@@ -49,14 +51,25 @@ public struct IdlePolicy: Sendable {
     /// - Parameters:
     ///   - secondsSinceLastInput: system-wide time since the last input event of any kind
     ///     (this includes the events posted by our own nudges).
+    ///   - secondsSinceLastOtherInput: time since the last input that is not mouse movement
+    ///     (keyboard, clicks, scroll). Our nudges only post mouse-moved events, so this is
+    ///     always the user. Pass nil when it cannot be told apart.
     ///   - cursor: current pointer position.
     ///   - hasPermission: whether the app may post mouse events.
     public mutating func evaluate(now: Date, secondsSinceLastInput: TimeInterval,
+                                  secondsSinceLastOtherInput: TimeInterval? = nil,
                                   cursor: CGPoint, hasPermission: Bool) -> Decision {
-        // 1) Any input event that we did not post counts as real activity.
+        // 1) Any input event that we did not post counts as real activity. Mouse movement gets
+        //    a short grace after our own nudge; everything else counts at once.
         let lastEventAt = now.addingTimeInterval(-max(0, secondsSinceLastInput))
         if lastEventAt > lastNudgeAt.addingTimeInterval(Self.ownEventGrace), lastEventAt > lastRealActivity {
             lastRealActivity = lastEventAt
+        }
+        if let other = secondsSinceLastOtherInput {
+            let lastOtherAt = now.addingTimeInterval(-max(0, other))
+            if lastOtherAt > lastRealActivity {
+                lastRealActivity = lastOtherAt
+            }
         }
 
         // 2) Our nudge always returns the pointer to where it was, so any other movement is the user.

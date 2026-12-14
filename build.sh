@@ -4,11 +4,12 @@
 # Override the identity with PIOPIO_SIGN_IDENTITY (use "-" for ad-hoc signing).
 set -euo pipefail
 cd "$(dirname "$0")"
-swift build -c release
+# Universal binary, so the same .app runs on Apple silicon and Intel.
+swift build -c release --arch arm64 --arch x86_64
 APP=build/PioPio.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/PioPio "$APP/Contents/MacOS/PioPio"
+cp "$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/PioPio" "$APP/Contents/MacOS/PioPio"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 # Turn the Xcode icon set into AppIcon.icns.
 ICONSET=$(mktemp -d)/AppIcon.iconset
@@ -27,5 +28,7 @@ if [[ -z "${PIOPIO_SIGN_IDENTITY:-}" ]]; then
   PIOPIO_SIGN_IDENTITY=$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development/ {print $2; exit}')
 fi
 IDENTITY="${PIOPIO_SIGN_IDENTITY:--}"
-codesign --force --sign "$IDENTITY" "$APP"
+# Hardened Runtime, as required for notarization. (Notarization itself will add the
+# secure timestamp with a Developer ID identity at release time.)
+codesign --force --options runtime --sign "$IDENTITY" "$APP"
 echo "Built: $PWD/$APP"

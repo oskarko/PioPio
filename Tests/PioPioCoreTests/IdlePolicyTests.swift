@@ -99,6 +99,24 @@ struct IdlePolicyTests {
         #expect(h.run(seconds: 1) == .active(shouldNudge: false))
     }
 
+    @Test("A key press right after a nudge counts at once, grace or not")
+    func keyPressInsideGrace() {
+        var policy = IdlePolicy(interval: 10, idleThreshold: 60)
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        policy.reset(now: start, cursor: .zero)
+        // Idle long enough, nudge posted.
+        _ = policy.evaluate(now: start.addingTimeInterval(61), secondsSinceLastInput: 61,
+                            cursor: .zero, hasPermission: true)
+        policy.recordNudge(at: start.addingTimeInterval(61))
+        // Half a second later the user presses a key: inside the mouse grace window,
+        // but keys are never ours, so the full threshold restarts.
+        let decision = policy.evaluate(now: start.addingTimeInterval(61.5),
+                                       secondsSinceLastInput: 0.5,
+                                       secondsSinceLastOtherInput: 0.5,
+                                       cursor: .zero, hasPermission: true)
+        #expect(decision == .waiting(remaining: 60))
+    }
+
     @Test("Cursor movement alone counts, even without an input event")
     func cursorOnlyMovement() {
         var h = Harness(interval: 10, threshold: 30)

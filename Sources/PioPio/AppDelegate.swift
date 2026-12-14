@@ -22,6 +22,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The onboarding window opens on its own once per launch at most; after that only from the menu.
     private var onboardingShownAutomatically = false
     private var shownSymbol: String?
+    /// While the session is locked the cursor helper pauses and the display may sleep:
+    /// nobody is there to keep "present", and the lock screen should not stay lit.
+    private var sessionLocked = false
+    private var lastError: String?
 
     private enum EndReason {
         case user, finished, battery(BatteryStopReason), quit
@@ -43,6 +47,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         notifier.onExtend = { [weak self] seconds in self?.startSession(duration: seconds) }
         settings.onChange = { [weak self] change in self?.settingsChanged(change) }
         registerHotKey()
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(self, selector: #selector(sessionDidResignActive),
+                              name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        workspace.addObserver(self, selector: #selector(sessionDidBecomeActive),
+                              name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
 
         if settings.restoreLastSession, let resume = settings.savedSession?.resume(now: Date()) {
             switch resume {
@@ -58,16 +67,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         endSession(.quit)
         hotKey?.invalidate()
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
+    }
+
+    @objc private func sessionDidResignActive() {
+        sessionLocked = true
+        jiggler.stop()
+        if isActive { blocker.start(allowDisplaySleep: true) }
+        updateStatusItem()
+    }
+
+    @objc private func sessionDidBecomeActive() {
+        sessionLocked = false
+        if isActive {
+            blocker.start(allowDisplaySleep: settings.allowDisplaySleep)
+            applyCursorSettings()
+        }
+        updateStatusItem()
     }
 
     // MARK: - Session
 
     private func startSession(duration: TimeInterval?) {
         if isActive { endSession(.quit) }   // restarting: no notification, saved session replaced below
+        guard blocker.start(allowDisplaySleep: settings.allowDisplaySleep || sessionLocked) else {
+            lastError = String(localized: "macOS refused to keep the Mac awake. Try again.")
+            settings.savedSession = nil
+            updateStatusItem()
+            NSSound.beep()
+            return
+        }
+        lastError = nil
         isActive = true
         sessionEnd = duration.map { Date().addingTimeInterval($0) }
         settings.savedSession = SavedSession(end: sessionEnd)
-        blocker.start(allowDisplaySleep: settings.allowDisplaySleep)
         batteryGuard.begin(rule: settings.batteryRule, with: PowerSource.snapshot())
         // Both timed sessions and battery stops can notify, so ask on any session start.
         if settings.notifyOnEnd { notifier.requestAuthorization() }
@@ -125,7 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func applyCursorSettings() {
-        guard isActive && settings.jiggleEnabled else {
+        guard isActive && settings.jiggleEnabled && !sessionLocked else {
             jiggler.stop()
             return
         }
@@ -135,7 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func settingsChanged(_ change: Preferences.Change) {
         switch change {
         case .displaySleep:
-            if isActive { blocker.start(allowDisplaySleep: settings.allowDisplaySleep) }
+            if isActive && !sessionLocked { blocker.start(allowDisplaySleep: settings.allowDisplaySleep) }
         case .cursor:
             applyCursorSettings()
             if settings.jiggleEnabled && isActive { showOnboardingIfNeeded() }
@@ -223,6 +256,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func cursorText() -> String? {
+        if isActive && settings.jiggleEnabled && sessionLocked {
+            return String(localized: "Cursor: paused while the Mac is locked")
+        }
         switch jiggler.state {
         case .off:
             return nil
@@ -244,6 +280,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.info(statusText()))
         if let cursor = cursorText() { menu.addItem(.info(cursor)) }
+        if let lastError { menu.addItem(.info("⚠︎ " + lastError)) }
         if jiggler.state == .needsPermission {
             menu.addItem(ActionItem(String(localized: "Allow Cursor Control…")) { [weak self] in
                 self?.showOnboarding()
@@ -292,6 +329,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if loginEnabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }
             } catch {
                 NSSound.beep()
+                let alert = NSAlert()
+                alert.messageText = String(localized: "Open at Login")
+                alert.informativeText = String(localized: "macOS did not accept the change. Try again from System Settings → General → Login Items.")
+                alert.runModal()
             }
         })
         menu.addItem(ActionItem(String(localized: "Settings…"), key: ",") { [weak self] in self?.showSettings() })

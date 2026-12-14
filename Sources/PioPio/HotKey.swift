@@ -15,12 +15,13 @@ final class HotKey {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard),
                                  eventKind: UInt32(kEventHotKeyPressed))
         let context = Unmanaged.passUnretained(self).toOpaque()
-        InstallEventHandler(GetApplicationEventTarget(), { _, _, userData in
+        let handlerStatus = InstallEventHandler(GetApplicationEventTarget(), { _, _, userData in
             guard let userData else { return noErr }
             let hotKey = Unmanaged<HotKey>.fromOpaque(userData).takeUnretainedValue()
             MainActor.assumeIsolated { hotKey.action() }
             return noErr
         }, 1, &spec, context, &handlerRef)
+        guard handlerStatus == noErr else { return nil }
         let id = EventHotKeyID(signature: OSType(0x5049_4F50), id: 1) // 'PIOP'
         let status = RegisterEventHotKey(UInt32(keyCode), UInt32(preset.carbonModifiers), id,
                                          GetApplicationEventTarget(), 0, &hotKeyRef)
@@ -30,7 +31,13 @@ final class HotKey {
         }
     }
 
-    /// Unregisters the shortcut. Must be called before the object is released.
+    isolated deinit {
+        // The Carbon handler holds an unretained pointer to self: never leave it registered.
+        if let hotKeyRef { UnregisterEventHotKey(hotKeyRef) }
+        if let handlerRef { RemoveEventHandler(handlerRef) }
+    }
+
+    /// Unregisters the shortcut.
     func invalidate() {
         if let hotKeyRef { UnregisterEventHotKey(hotKeyRef) }
         if let handlerRef { RemoveEventHandler(handlerRef) }

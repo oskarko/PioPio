@@ -7,7 +7,10 @@ final class SleepBlocker {
     private var assertionID: IOPMAssertionID = 0
     private(set) var isActive = false
 
-    func start(allowDisplaySleep: Bool) {
+    /// Returns false when IOKit refuses the assertion, so the caller can say so instead of
+    /// pretending the Mac is being kept awake.
+    @discardableResult
+    func start(allowDisplaySleep: Bool) -> Bool {
         stop()
         let type = allowDisplaySleep
             ? kIOPMAssertionTypePreventUserIdleSystemSleep
@@ -19,6 +22,7 @@ final class SleepBlocker {
             reason as CFString,
             &assertionID)
         isActive = (result == kIOReturnSuccess)
+        return isActive
     }
 
     func stop() {

@@ -88,6 +88,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear { loginStatus = SMAppService.mainApp.status }
         .frame(width: 480)
         .fixedSize(horizontal: false, vertical: true)
     }

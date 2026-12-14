@@ -45,6 +45,7 @@ final class CursorJiggler {
         let decision = policy.evaluate(
             now: Date(),
             secondsSinceLastInput: Self.secondsSinceLastInput(),
+            secondsSinceLastOtherInput: Self.secondsSinceLastOtherInput(),
             cursor: cursor,
             hasPermission: AXIsProcessTrusted())
         switch decision {
@@ -72,6 +73,17 @@ final class CursorJiggler {
         // kCGAnyInputEventType (~0) is not imported into Swift.
         guard let anyInput = CGEventType(rawValue: ~0) else { return 0 }
         return CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: anyInput)
+    }
+
+    /// Time since the last input that is not mouse movement: keys, clicks, scroll, modifiers.
+    /// Our own nudges only post mouse-moved events, so this is always the user.
+    private static func secondsSinceLastOtherInput() -> TimeInterval {
+        let types: [CGEventType] = [.keyDown, .keyUp, .flagsChanged, .leftMouseDown, .leftMouseUp,
+                                    .rightMouseDown, .rightMouseUp, .otherMouseDown, .otherMouseUp,
+                                    .scrollWheel]
+        return types
+            .map { CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: $0) }
+            .min() ?? 0
     }
 
     /// Global Quartz coordinates (top-left origin), as used by CGEvent.

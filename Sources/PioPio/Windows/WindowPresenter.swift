@@ -41,6 +41,13 @@ final class WindowPresenter: NSObject, NSWindowDelegate {
     /// permission check) instead of leaving them running in a hidden window.
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow else { return }
-        DispatchQueue.main.async { window.contentViewController = nil }
+        let closingContent = window.contentViewController
+        DispatchQueue.main.async {
+            // Only drop the content that was closing: the window may already have been
+            // reopened with fresh content in the meantime.
+            if window.contentViewController === closingContent {
+                window.contentViewController = nil
+            }
+        }
     }
 }
