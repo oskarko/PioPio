@@ -114,7 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             // The previous assertion is still held, so the Mac stays awake; only the
             // display behaviour could not be switched.
-            lastError = String(localized: "Could not switch the sleep mode; keeping the previous one.")
+            lastError = String(localized: "Could not change whether the display can sleep; keeping the previous setting.")
         }
     }
 
@@ -151,6 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func endSession(_ reason: EndReason) {
         guard isActive else { return }
+        lastError = nil
         let wasTimed = sessionEnd != nil
         tickTimer?.invalidate()
         tickTimer = nil
@@ -238,6 +239,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func showSettings() {
+        status.loginStatus = SMAppService.mainApp.status
         windows.show(.settings, title: String(localized: "PíoPío Settings")) {
             SettingsView(settings: settings, status: status)
         }
@@ -308,6 +310,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: - Menu
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        status.loginStatus = SMAppService.mainApp.status
         menu.removeAllItems()
 
         menu.addItem(.info(statusText()))

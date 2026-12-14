@@ -731,12 +731,12 @@
         }
       }
     },
-    "Could not switch the sleep mode; keeping the previous one.": {
+    "Could not change whether the display can sleep; keeping the previous setting.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo cambiar el modo de reposo; se mantiene el anterior."
+            "value": "No se pudo cambiar si la pantalla puede apagarse; se mantiene el ajuste anterior."
           }
         }
       }

@@ -29,8 +29,12 @@ if [[ -z "${PIOPIO_SIGN_IDENTITY:-}" ]]; then
 fi
 IDENTITY="${PIOPIO_SIGN_IDENTITY:--}"
 # Hardened Runtime, as required for notarization. Notarization also requires a secure
-# timestamp already in the signature; add one for any real identity (ad-hoc cannot).
-if [[ "$IDENTITY" != "-" ]]; then
+# timestamp already in the signature, but only a Developer ID signature can be
+# notarized, and asking Apple for a timestamp needs network: keep local development
+# builds offline-capable. Resolve the certificate name first, so passing the identity
+# as a hash still works.
+IDENTITY_NAME=$(security find-identity -v -p codesigning | grep -F "$IDENTITY" || true)
+if [[ "$IDENTITY_NAME" == *"Developer ID"* ]]; then
   codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
 else
   codesign --force --options runtime --sign "$IDENTITY" "$APP"
