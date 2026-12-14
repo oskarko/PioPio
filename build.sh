@@ -10,7 +10,15 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/PioPio "$APP/Contents/MacOS/PioPio"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# Turn the Xcode icon set into AppIcon.icns.
+ICONSET=$(mktemp -d)/AppIcon.iconset
+mkdir -p "$ICONSET"
+for size in 16 32 128 256 512; do
+  cp "Resources/AppIcon.appiconset/icon_$size.png" "$ICONSET/icon_${size}x${size}.png"
+  cp "Resources/AppIcon.appiconset/icon_$((size * 2)).png" "$ICONSET/icon_${size}x${size}@2x.png"
+done
+iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+rm -rf "$(dirname "$ICONSET")"
 # Compile the String Catalog into es.lproj (English is the development language: the keys).
 xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "$APP/Contents/Resources"
 mkdir -p "$APP/Contents/Resources/en.lproj"

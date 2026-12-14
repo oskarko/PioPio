@@ -106,14 +106,11 @@ swift test
 
 For everyday use, copy `PioPio.app` to `/Applications` and turn on **Open at login** from the menu.
 
-### Regenerating the icon
+### The icon
 
-The artwork lives in `docs/icon-source.png` (1024 × 1024, full bleed). The script fits it into the
-standard macOS icon tile (rounded square, margin and shadow) and exports every size:
-
-```sh
-swift Tools/make-icon.swift   # writes docs/icon.png and Resources/AppIcon.icns
-```
+The icon is an Xcode icon set, `Resources/AppIcon.appiconset` (16 to 1024 px, already shaped as a
+macOS tile). `build.sh` turns it into `AppIcon.icns` with `iconutil`, and the set drops straight into
+an Xcode asset catalog when the project moves to Xcode for the App Store.
 
 ## Project layout
 
@@ -136,8 +133,7 @@ Sources/PioPio/            The menu bar app
   ActionItem.swift         Closure-based menu items
   Windows/                 SwiftUI settings, custom session and onboarding windows
 Tests/PioPioCoreTests/     Swift Testing suites
-Resources/                 Info.plist, AppIcon.icns and Localizable.xcstrings
-Tools/make-icon.swift      Builds the icon from docs/icon-source.png
+Resources/                 Info.plist, AppIcon.appiconset and Localizable.xcstrings
 build.sh                   Build, bundle, compile strings and sign
 ```
 
