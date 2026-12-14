@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/icon.png" width="200" alt="PíoPío icon: a chick hatching from its egg">
+  <img src="docs/icon.png" width="200" alt="PíoPío icon: an open eggshell">
 </p>
 
 <h1 align="center">PíoPío</h1>
@@ -87,7 +87,8 @@ For everyday use, copy `PioPio.app` to `/Applications` and turn on **Open at log
 
 ### Regenerating the icon
 
-The icon is drawn in code with Core Graphics, so there are no binary design files to keep in sync:
+The artwork lives in `docs/icon-source.png` (1024 × 1024, full bleed). The script fits it into the
+standard macOS icon tile (rounded square, margin and shadow) and exports every size:
 
 ```sh
 swift Tools/make-icon.swift   # writes docs/icon.png and Resources/AppIcon.icns
@@ -104,7 +105,7 @@ Sources/PioPio/
   HotKey.swift          Carbon global hot key (emergency stop)
   Settings.swift        UserDefaults-backed preferences
 Resources/              Info.plist and AppIcon.icns
-Tools/make-icon.swift   Icon generator
+Tools/make-icon.swift   Builds the icon from docs/icon-source.png
 build.sh                Build, bundle and sign
 ```
 
@@ -119,7 +120,7 @@ build.sh                Build, bundle and sign
 - [x] *Immediately* option, still guarded by a 2 s quiet window
 - [x] Emergency stop hot key
 - [x] Open at login
-- [x] Hand-drawn (code-drawn) app icon and menu bar symbol
+- [x] App icon and menu bar symbol
 - [x] Reproducible build script with stable code signing
 
 ### 🛠 v0.2: Polish
