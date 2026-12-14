@@ -47,11 +47,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         notifier.onExtend = { [weak self] seconds in self?.startSession(duration: seconds) }
         settings.onChange = { [weak self] change in self?.settingsChanged(change) }
         registerHotKey()
+        // Locking the screen does not resign the console session, so the workspace
+        // notifications alone miss the normal lock (shortcut, Apple menu, lid). The
+        // distributed screenIsLocked/screenIsUnlocked pair covers it; the workspace
+        // pair covers fast user switching.
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(self, selector: #selector(sessionDidResignActive),
                               name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
         workspace.addObserver(self, selector: #selector(sessionDidBecomeActive),
                               name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+        let distributed = DistributedNotificationCenter.default()
+        distributed.addObserver(self, selector: #selector(sessionDidResignActive),
+                                name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+        distributed.addObserver(self, selector: #selector(sessionDidBecomeActive),
+                                name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
+        sessionLocked = Self.screenIsLocked()
 
         if settings.restoreLastSession, let resume = settings.savedSession?.resume(now: Date()) {
             switch resume {
@@ -68,22 +78,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         endSession(.quit)
         hotKey?.invalidate()
         NSWorkspace.shared.notificationCenter.removeObserver(self)
+        DistributedNotificationCenter.default().removeObserver(self)
+    }
+
+    private static func screenIsLocked() -> Bool {
+        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
+        return session["CGSSessionScreenIsLocked"] as? Bool ?? false
     }
 
     @objc private func sessionDidResignActive() {
         sessionLocked = true
         jiggler.stop()
-        if isActive { blocker.start(allowDisplaySleep: true) }
+        if isActive { reapplyBlocker() }
         updateStatusItem()
     }
 
     @objc private func sessionDidBecomeActive() {
         sessionLocked = false
         if isActive {
-            blocker.start(allowDisplaySleep: settings.allowDisplaySleep)
+            reapplyBlocker()
             applyCursorSettings()
         }
         updateStatusItem()
+    }
+
+    /// Re-creates the power assertion for the current lock/display settings, and says so
+    /// in the menu if IOKit refuses instead of leaving a session that only looks awake.
+    private func reapplyBlocker() {
+        if blocker.start(allowDisplaySleep: settings.allowDisplaySleep || sessionLocked) {
+            lastError = nil
+        } else {
+            lastError = String(localized: "macOS refused to keep the Mac awake. Try again.")
+        }
     }
 
     // MARK: - Session
@@ -168,7 +194,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func settingsChanged(_ change: Preferences.Change) {
         switch change {
         case .displaySleep:
-            if isActive && !sessionLocked { blocker.start(allowDisplaySleep: settings.allowDisplaySleep) }
+            if isActive { reapplyBlocker() }
         case .cursor:
             applyCursorSettings()
             if settings.jiggleEnabled && isActive { showOnboardingIfNeeded() }
@@ -329,6 +355,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if loginEnabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }
             } catch {
                 NSSound.beep()
+                NSApp.activate()
                 let alert = NSAlert()
                 alert.messageText = String(localized: "Open at Login")
                 alert.informativeText = String(localized: "macOS did not accept the change. Try again from System Settings → General → Login Items.")

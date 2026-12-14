@@ -33,8 +33,7 @@ final class HotKey {
 
     isolated deinit {
         // The Carbon handler holds an unretained pointer to self: never leave it registered.
-        if let hotKeyRef { UnregisterEventHotKey(hotKeyRef) }
-        if let handlerRef { RemoveEventHandler(handlerRef) }
+        invalidate()
     }
 
     /// Unregisters the shortcut.

@@ -28,7 +28,11 @@ if [[ -z "${PIOPIO_SIGN_IDENTITY:-}" ]]; then
   PIOPIO_SIGN_IDENTITY=$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development/ {print $2; exit}')
 fi
 IDENTITY="${PIOPIO_SIGN_IDENTITY:--}"
-# Hardened Runtime, as required for notarization. (Notarization itself will add the
-# secure timestamp with a Developer ID identity at release time.)
-codesign --force --options runtime --sign "$IDENTITY" "$APP"
+# Hardened Runtime, as required for notarization. Notarization also requires a secure
+# timestamp already in the signature, so add one when signing with a Developer ID.
+if [[ "$IDENTITY" == *"Developer ID"* ]]; then
+  codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
+else
+  codesign --force --options runtime --sign "$IDENTITY" "$APP"
+fi
 echo "Built: $PWD/$APP"

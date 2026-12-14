@@ -1,3 +1,4 @@
+import AppKit
 import PioPioCore
 import ServiceManagement
 import SwiftUI
@@ -88,7 +89,11 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .onAppear { loginStatus = SMAppService.mainApp.status }
+        // The window stays open while the user approves the login item in System
+        // Settings, so refresh when the app becomes active again, not only on appear.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            loginStatus = SMAppService.mainApp.status
+        }
         .frame(width: 480)
         .fixedSize(horizontal: false, vertical: true)
     }

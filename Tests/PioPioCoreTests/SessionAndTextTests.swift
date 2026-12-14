@@ -110,9 +110,18 @@ struct SettingsTests {
     }
 
     @Test func outOfRangeValuesAreClampedOnSet() {
-        let settings = Preferences(defaults: makeDefaults())
+        let defaults = makeDefaults()
+        let settings = Preferences(defaults: defaults)
+        var changes: [Preferences.Change] = []
+        settings.onChange = { changes.append($0) }
         settings.jiggleInterval = 0
         #expect(settings.jiggleInterval == Preferences.intervalRange.lowerBound)
+        // The clamped value is what persists, and onChange fires for the real change.
+        #expect(Preferences(defaults: defaults).jiggleInterval == Preferences.intervalRange.lowerBound)
+        #expect(changes == [.cursor])
+        // Assigning out of range again, landing on the same clamped value, is not a change.
+        settings.jiggleInterval = -10
+        #expect(changes == [.cursor])
         settings.jiggleInterval = 99_999
         #expect(settings.jiggleInterval == Preferences.intervalRange.upperBound)
         settings.idleThreshold = -5
@@ -121,6 +130,7 @@ struct SettingsTests {
         #expect(settings.stopBelowLevel == Preferences.batteryLevelRange.lowerBound)
         settings.lastCustomDuration = 10
         #expect(settings.lastCustomDuration == 60)
+        #expect(Preferences(defaults: defaults).lastCustomDuration == 60)
     }
 
     @Test func reportsWhatChanged() {

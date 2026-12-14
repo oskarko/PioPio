@@ -11,18 +11,25 @@ final class SleepBlocker {
     /// pretending the Mac is being kept awake.
     @discardableResult
     func start(allowDisplaySleep: Bool) -> Bool {
-        stop()
         let type = allowDisplaySleep
             ? kIOPMAssertionTypePreventUserIdleSystemSleep
             : kIOPMAssertionTypePreventUserIdleDisplaySleep
         let reason = String(localized: "PíoPío is keeping your Mac awake")
+        var newID: IOPMAssertionID = 0
         let result = IOPMAssertionCreateWithName(
             type as CFString,
             IOPMAssertionLevel(kIOPMAssertionLevelOn),
             reason as CFString,
-            &assertionID)
-        isActive = (result == kIOReturnSuccess)
-        return isActive
+            &newID)
+        guard result == kIOReturnSuccess else {
+            // Keep whatever assertion was already held: a failed switch must not leave
+            // the session with none.
+            return false
+        }
+        if isActive { IOPMAssertionRelease(assertionID) }
+        assertionID = newID
+        isActive = true
+        return true
     }
 
     func stop() {
