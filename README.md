@@ -13,6 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-6-orange">
   <img alt="Status" src="https://img.shields.io/badge/status-v0.1%20personal%20build-yellow">
+  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
 </p>
 
 ---
@@ -175,4 +176,14 @@ to your Mac before turning on the cursor helper. Keep-awake on its own is just a
 
 ## License
 
-All rights reserved. This repository is not currently licensed for redistribution.
+PíoPío is open source under the [Apache License 2.0](LICENSE), provided **as is**, without warranties
+or conditions of any kind.
+
+You may use, study, modify and redistribute the code, including in forks and commercial work, as long
+as you keep the copyright and license notices and state your changes.
+
+**The name and the icon are reserved.** *PíoPío* and its icon are not part of the license (see
+Section 6 of the Apache License and the [NOTICE](NOTICE) file). Forks are welcome, but a redistributed
+version must use its own name and icon and must not present itself as the official app.
+
+© 2026 Óscar R. Garrucho

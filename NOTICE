@@ -1,0 +1,19 @@
+PíoPío
+Copyright 2026 Óscar R. Garrucho
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Name and icon
+-------------
+"PíoPío" and the PíoPío icon (docs/icon-source.png, docs/icon.png and
+Resources/AppIcon.icns) are not covered by the Apache License. As stated in
+Section 6 of that license, it grants no permission to use the trade names,
+trademarks, service marks or product names of the Licensor.
+
+You are welcome to fork, modify and redistribute the code under the Apache
+License. If you distribute a modified version, give it a different name and a
+different icon, and do not suggest that it is the official PíoPío app or that
+it is endorsed by the author. Plain references such as "based on PíoPío" are
+fine.
+
+The official repository is https://github.com/oskarko/PioPio
