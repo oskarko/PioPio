@@ -33,7 +33,10 @@ IDENTITY="${PIOPIO_SIGN_IDENTITY:--}"
 # notarized, and asking Apple for a timestamp needs network: keep local development
 # builds offline-capable. Resolve the certificate name first, so passing the identity
 # as a hash still works.
-IDENTITY_NAME=$(security find-identity -v -p codesigning | grep -F "$IDENTITY" || true)
+IDENTITY_NAME=""
+if [[ "$IDENTITY" != "-" ]]; then
+  IDENTITY_NAME=$(security find-identity -v -p codesigning | grep -iF "$IDENTITY" || true)
+fi
 if [[ "$IDENTITY_NAME" == *"Developer ID"* ]]; then
   codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
 else
