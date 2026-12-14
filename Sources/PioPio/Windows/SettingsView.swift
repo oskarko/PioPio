@@ -1,0 +1,136 @@
+import PioPioCore
+import ServiceManagement
+import SwiftUI
+
+/// State owned by the app (not persisted) that the settings window shows.
+@MainActor
+@Observable
+final class RuntimeStatus {
+    var hotKeyAvailable = true
+}
+
+struct SettingsView: View {
+    @Bindable var settings: Preferences
+    let status: RuntimeStatus
+    @State private var openAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var loginError = false
+
+    var body: some View {
+        Form {
+            Section("General") {
+                Toggle("Open at login", isOn: $openAtLogin)
+                    .onChange(of: openAtLogin) { _, enabled in setOpenAtLogin(enabled) }
+                if loginError {
+                    Text("macOS did not accept the change. Try again from System Settings → General → Login Items.")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+                Toggle("Show the time left next to the menu bar icon", isOn: $settings.showCountdown)
+                Toggle("Notify me when a session ends", isOn: $settings.notifyOnEnd)
+                Toggle("Resume the last session when PíoPío opens", isOn: $settings.restoreLastSession)
+                Toggle("Allow the display to sleep", isOn: $settings.allowDisplaySleep)
+            }
+
+            Section {
+                Toggle("Simulate cursor activity", isOn: $settings.jiggleEnabled)
+                SecondsField(title: "Every",
+                             value: seconds(\.jiggleInterval, in: Preferences.intervalRange),
+                             range: Preferences.intervalRange, step: 5)
+                SecondsField(title: "After inactivity of",
+                             value: seconds(\.idleThreshold, in: Preferences.thresholdRange),
+                             range: Preferences.thresholdRange, step: 10,
+                             zeroLabel: "Immediately")
+            } header: {
+                Text("Cursor activity")
+            } footer: {
+                Text("The pointer moves 1 px and straight back, only after you have been idle for the time above, and never within 2 s of real input.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("Battery") {
+                Toggle("Stop when the Mac switches to battery power", isOn: $settings.stopOnBattery)
+                Toggle("Stop when the battery runs low", isOn: $settings.stopBelowEnabled)
+                    .disabled(settings.stopOnBattery)
+                if settings.stopBelowEnabled && !settings.stopOnBattery {
+                    Stepper(value: $settings.stopBelowLevel, in: Preferences.batteryLevelRange, step: 5) {
+                        Text("At \(settings.stopBelowLevel.formatted(.percent)) or less")
+                    }
+                }
+            }
+
+            Section {
+                Picker("Shortcut", selection: $settings.hotKey) {
+                    ForEach(HotKeyPreset.allCases) { preset in
+                        if preset == .off {
+                            Text("None").tag(preset)
+                        } else {
+                            Text(verbatim: preset.symbol).tag(preset)
+                        }
+                    }
+                }
+                if !status.hotKeyAvailable && settings.hotKey != .off {
+                    Label("Another app is already using this shortcut. Pick a different one.",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            } header: {
+                Text("Emergency stop")
+            } footer: {
+                Text("Stops the session and the cursor helper from any app.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 480)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func seconds(_ keyPath: ReferenceWritableKeyPath<Preferences, TimeInterval>,
+                         in range: ClosedRange<TimeInterval>) -> Binding<Int> {
+        Binding(
+            get: { Int(settings[keyPath: keyPath]) },
+            set: { settings[keyPath: keyPath] = TimeInterval($0).clamped(to: range) })
+    }
+
+    private func setOpenAtLogin(_ enabled: Bool) {
+        do {
+            if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            loginError = false
+        } catch {
+            loginError = true
+        }
+    }
+}
+
+/// A number of seconds, typed or stepped, with a readable hint ("= 1 min 30 s").
+private struct SecondsField: View {
+    let title: LocalizedStringKey
+    @Binding var value: Int
+    let range: ClosedRange<TimeInterval>
+    let step: Int
+    var zeroLabel: LocalizedStringKey?
+
+    var body: some View {
+        LabeledContent {
+            HStack(spacing: 6) {
+                if value == 0, let zeroLabel {
+                    Text(zeroLabel).foregroundStyle(.secondary)
+                } else {
+                    Text(verbatim: DurationText.short(TimeInterval(value))).foregroundStyle(.secondary)
+                }
+                TextField(title, value: $value, format: .number)
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 64)
+                Text("s")
+                Stepper(title, value: $value, in: Int(range.lowerBound)...Int(range.upperBound), step: step)
+                    .labelsHidden()
+            }
+        } label: {
+            Text(title)
+        }
+    }
+}

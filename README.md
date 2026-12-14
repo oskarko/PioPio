@@ -12,7 +12,8 @@
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-6-orange">
-  <img alt="Status" src="https://img.shields.io/badge/status-v0.1%20personal%20build-yellow">
+  <img alt="Languages" src="https://img.shields.io/badge/languages-English%20%C2%B7%20Espa%C3%B1ol-informational">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.2.0-yellow">
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
 </p>
 
@@ -34,19 +35,31 @@ fight a real mouse.**
 
 - **Keep awake** using an IOKit power assertion (the same mechanism as `caffeinate`). No hacks are
   needed to stop sleep.
-- **Sessions**: run indefinitely or for 15 min, 30 min, 1 h, 2 h, 4 h or 8 h. Restart or stop at any time.
+- **Sessions**: run indefinitely, for 15 min to 8 h, or for any **custom** length. Restart or stop at
+  any time.
+- **Countdown** (optional): the time left next to the menu bar icon.
+- **Notifications** when a timed session ends, with *Keep awake 15 min more* and *1 h more* actions.
+- **Battery rules** (optional): stop when the Mac switches to battery power, or when the battery drops
+  to a level you choose.
+- **Resume the last session** when PíoPío opens again (opt-in), for example after a restart.
 - **Allow display sleep** (optional): keep the system awake but let the screen turn off.
 - **Simulated cursor activity** (optional), designed to be invisible:
   - moves the pointer **1 px and straight back** in the same instant, so you never see it jump;
-  - waits for a configurable **idle threshold** (Immediately, 30 s, 1, 2, 5 or 10 min) before doing anything;
-  - fires **no more often than the interval** you choose (10 s, 30 s, 1, 2 or 5 min) from a single timer;
+  - waits for a configurable **idle threshold** (Immediately, 30 s to 10 min, or any custom value up
+    to 1 h) before doing anything;
+  - fires **no more often than the interval** you choose (10 s to 5 min, or any custom value from 5 s
+    to 1 h) from a single timer;
   - **stops instantly** when you move the mouse, type, click or scroll, and only resumes after the full
     threshold has passed again;
   - even with *Immediately*, it never acts within 2 s of real input.
-- **Emergency stop**: <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>S</kbd> ends everything, from anywhere.
+- **Onboarding** for the Accessibility permission: a short window that explains why it is needed and
+  notices the moment you grant it.
+- **Emergency stop** from anywhere, with a shortcut you choose (<kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>S</kbd>
+  by default, or <kbd>P</kbd>, <kbd>.</kbd>, <kbd>Esc</kbd>, or none). PíoPío tells you if another app
+  already owns it.
 - **Open at login** through `SMAppService`.
-- **Live status** in the menu: session end time, and whether the cursor helper is waiting, active or
-  missing permission.
+- **Settings window** (SwiftUI) for everything above.
+- **English and Spanish**, following your macOS language.
 
 ## How the cursor helper decides when to act
 
@@ -68,6 +81,7 @@ you're away.
 - Xcode command line tools with Swift 6
 - **Accessibility** permission, only if you enable the simulated cursor activity
   (System Settings → Privacy & Security → Accessibility)
+- **Notifications** permission, only if you want the end-of-session alerts
 
 ## Build and run
 
@@ -84,6 +98,12 @@ To choose another identity, or to sign ad hoc:
 PIOPIO_SIGN_IDENTITY="-" ./build.sh
 ```
 
+Run the unit tests (Swift Testing) with:
+
+```sh
+swift test
+```
+
 For everyday use, copy `PioPio.app` to `/Applications` and turn on **Open at login** from the menu.
 
 ### Regenerating the icon
@@ -98,17 +118,35 @@ swift Tools/make-icon.swift   # writes docs/icon.png and Resources/AppIcon.icns
 ## Project layout
 
 ```
-Sources/PioPio/
-  main.swift            App entry point (accessory app, no Dock icon)
-  AppDelegate.swift     Status item, menu and session lifecycle
-  SleepBlocker.swift    IOKit power assertion
-  CursorJiggler.swift   Idle detection and the 1 px nudge
-  HotKey.swift          Carbon global hot key (emergency stop)
-  Settings.swift        UserDefaults-backed preferences
-Resources/              Info.plist and AppIcon.icns
-Tools/make-icon.swift   Builds the icon from docs/icon-source.png
-build.sh                Build, bundle and sign
+Sources/PioPioCore/        Pure logic, covered by unit tests
+  IdlePolicy.swift         When the cursor helper may act (injected clock, idle time and position)
+  BatteryGuard.swift       Battery rules that stop a session
+  SavedSession.swift       The session to resume on launch
+  HotKeyPreset.swift       Emergency stop shortcuts
+  DurationText.swift       "1 h 30 min" and "1:05:09" labels
+  Preferences.swift        Observable, UserDefaults-backed preferences
+Sources/PioPio/            The menu bar app
+  main.swift               App entry point (accessory app, no Dock icon)
+  AppDelegate.swift        Status item, menu and session lifecycle
+  SleepBlocker.swift       IOKit power assertion
+  CursorJiggler.swift      Runs the idle policy and posts the 1 px nudge
+  PowerSource.swift        Battery level and power source (IOKit)
+  Notifier.swift           Local notifications with "extend" actions
+  HotKey.swift             Carbon global hot key
+  ActionItem.swift         Closure-based menu items
+  Windows/                 SwiftUI settings, custom session and onboarding windows
+Tests/PioPioCoreTests/     Swift Testing suites
+Resources/                 Info.plist, AppIcon.icns and Localizable.xcstrings
+Tools/make-icon.swift      Builds the icon from docs/icon-source.png
+build.sh                   Build, bundle, compile strings and sign
 ```
+
+## Localization
+
+English is the development language: the source strings are the keys. Translations live in
+`Resources/Localizable.xcstrings`, a String Catalog that `build.sh` compiles with `xcstringstool`.
+To add a language, add its translations to the catalog (Xcode opens it as a table), then add the
+language code to `CFBundleLocalizations` in `Resources/Info.plist`.
 
 ## Roadmap
 
@@ -124,17 +162,48 @@ build.sh                Build, bundle and sign
 - [x] App icon and menu bar symbol
 - [x] Reproducible build script with stable code signing
 
-### 🛠 v0.2: Polish
+### ✅ v0.2: Polish (done)
 
-- [ ] English UI with a Spanish localization (String Catalog); the current UI is Spanish only
-- [ ] Unit tests for the idle and interval logic (inject a clock and an input source)
-- [ ] Notification when a timed session ends
-- [ ] Optional countdown next to the menu bar icon
-- [ ] Custom session length and custom interval or threshold values
-- [ ] Configurable emergency hot key
-- [ ] Optional auto-stop on battery or below a battery level
-- [ ] Remember and restore the last session on launch (opt-in)
-- [ ] Onboarding window that explains the Accessibility permission
+- [x] English UI with a Spanish localization (String Catalog)
+- [x] Unit tests for the idle and interval logic (injected clock and input source)
+- [x] Notification when a timed session ends, with actions to extend it
+- [x] Optional countdown next to the menu bar icon
+- [x] Custom session length and custom interval or threshold values
+- [x] Configurable emergency hot key
+- [x] Optional auto-stop on battery or below a battery level
+- [x] Remember and restore the last session on launch (opt-in)
+- [x] Onboarding window that explains the Accessibility permission
+
+### 🔭 v0.x: Future ideas
+
+Ideas for upcoming releases, tracked in the
+[v0.x milestone](https://github.com/oskarko/PioPio/milestone/4). Suggestions are welcome.
+
+**Smarter activity**
+- [ ] Permission-free mode: try `IOPMAssertionDeclareUserActivity` instead of moving the pointer
+- [ ] Keep awake while chosen apps are running (Zoom, Teams, Xcode, a game…)
+- [ ] Keep awake while a download, a build or a high-CPU process is running
+- [ ] Keep awake during calendar events (EventKit), such as meetings
+- [ ] Weekly schedule, for example 9:00 to 17:30 on weekdays
+- [ ] Rules for an external display or a specific Wi-Fi network
+
+**System integration**
+- [ ] Shortcuts actions through App Intents (start, stop, status)
+- [ ] URL scheme, such as `piopio://start?minutes=30`, for scripts and launchers
+- [ ] Control Center and menu bar control (WidgetKit controls)
+- [ ] Focus filter: pause the cursor helper in chosen Focus modes
+
+**Distribution**
+- [ ] GitHub Actions: build and test on every push
+- [ ] Notarized DMG on every release
+- [ ] Homebrew cask
+- [ ] Sparkle updates for the direct download
+
+**Polish**
+- [ ] Local usage history (time kept awake per day), never leaving the Mac
+- [ ] More languages: German, French, Portuguese, Italian
+- [ ] VoiceOver and keyboard navigation audit
+- [ ] Alternative menu bar icons
 
 ### 🚀 v1.0: Mac App Store
 

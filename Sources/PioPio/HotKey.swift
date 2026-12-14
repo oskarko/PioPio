@@ -1,13 +1,16 @@
 import Carbon.HIToolbox
+import PioPioCore
 
-/// System-wide hot key (Carbon). Does not require Accessibility permission.
+/// System-wide hot key (Carbon). Does not require the Accessibility permission.
 @MainActor
 final class HotKey {
     private var hotKeyRef: EventHotKeyRef?
     private var handlerRef: EventHandlerRef?
     fileprivate let action: () -> Void
 
-    init(keyCode: Int, modifiers: Int, action: @escaping () -> Void) {
+    /// Returns nil when the preset is `.off` or another app already owns the shortcut.
+    init?(preset: HotKeyPreset, action: @escaping () -> Void) {
+        guard let keyCode = preset.keyCode else { return nil }
         self.action = action
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard),
                                  eventKind: UInt32(kEventHotKeyPressed))
@@ -19,7 +22,19 @@ final class HotKey {
             return noErr
         }, 1, &spec, context, &handlerRef)
         let id = EventHotKeyID(signature: OSType(0x5049_4F50), id: 1) // 'PIOP'
-        RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers), id,
-                            GetApplicationEventTarget(), 0, &hotKeyRef)
+        let status = RegisterEventHotKey(UInt32(keyCode), UInt32(preset.carbonModifiers), id,
+                                         GetApplicationEventTarget(), 0, &hotKeyRef)
+        guard status == noErr else {
+            invalidate()
+            return nil
+        }
+    }
+
+    /// Unregisters the shortcut. Must be called before the object is released.
+    func invalidate() {
+        if let hotKeyRef { UnregisterEventHotKey(hotKeyRef) }
+        if let handlerRef { RemoveEventHandler(handlerRef) }
+        hotKeyRef = nil
+        handlerRef = nil
     }
 }

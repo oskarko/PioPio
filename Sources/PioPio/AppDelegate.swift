@@ -1,19 +1,30 @@
 import AppKit
 import ApplicationServices
-import Carbon.HIToolbox
+import PioPioCore
 import ServiceManagement
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
-    private let settings = Settings()
+    private let settings = Preferences()
+    private let status = RuntimeStatus()
     private let blocker = SleepBlocker()
     private let jiggler = CursorJiggler()
+    private let notifier = Notifier()
+    private let windows = WindowPresenter()
     private var hotKey: HotKey?
+    private var batteryGuard = BatteryGuard(rule: BatteryRule())
 
     private var isActive = false
     private var sessionEnd: Date?          // nil while active = no time limit
-    private var sessionTimer: Timer?
+    private var tickTimer: Timer?
+    private var ticks = 0
+
+    private enum EndReason {
+        case user, finished, battery(BatteryStopReason), quit
+    }
+
+    // MARK: - Lifecycle
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -21,90 +32,197 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         statusItem.menu = menu
 
-        jiggler.onStateChange = { [weak self] _ in self?.updateIcon() }
-        // ⌃⌥⌘S: emergency stop, always available.
-        hotKey = HotKey(keyCode: kVK_ANSI_S, modifiers: controlKey | optionKey | cmdKey) { [weak self] in
-            self?.stopSession()
+        jiggler.onStateChange = { [weak self] state in
+            self?.updateStatusItem()
+            if state == .needsPermission { self?.showOnboardingIfNeeded() }
         }
-        updateIcon()
+        notifier.setUp()
+        notifier.onExtend = { [weak self] seconds in self?.startSession(duration: seconds) }
+        settings.onChange = { [weak self] change in self?.settingsChanged(change) }
+        registerHotKey()
+
+        if settings.restoreLastSession, let resume = settings.savedSession?.resume(now: Date()) {
+            switch resume {
+            case .indefinite: startSession(duration: nil)
+            case .timed(let remaining): startSession(duration: remaining)
+            }
+        } else {
+            settings.savedSession = nil
+        }
+        updateStatusItem()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        stopSession()
+        endSession(.quit)
+        hotKey?.invalidate()
     }
 
     // MARK: - Session
 
     private func startSession(duration: TimeInterval?) {
-        stopSession()
+        if isActive { endSession(.quit) }   // restarting: no notification, saved session replaced below
         isActive = true
+        sessionEnd = duration.map { Date().addingTimeInterval($0) }
+        settings.savedSession = SavedSession(end: sessionEnd)
         blocker.start(allowDisplaySleep: settings.allowDisplaySleep)
-        if let duration {
-            let end = Date().addingTimeInterval(duration)
-            sessionEnd = end
-            let t = Timer(fire: end, interval: 0, repeats: false) { [weak self] _ in
-                MainActor.assumeIsolated { self?.stopSession() }
-            }
-            RunLoop.main.add(t, forMode: .common)
-            sessionTimer = t
+        batteryGuard.begin(rule: settings.batteryRule, with: PowerSource.snapshot())
+        if duration != nil && settings.notifyOnEnd { notifier.requestAuthorization() }
+
+        ticks = 0
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
         }
-        applyJiggleSettings()
-        updateIcon()
+        timer.tolerance = 0.2
+        RunLoop.main.add(timer, forMode: .common)
+        tickTimer = timer
+
+        applyCursorSettings()
+        updateStatusItem()
     }
 
-    private func stopSession() {
-        sessionTimer?.invalidate()
-        sessionTimer = nil
+    private func endSession(_ reason: EndReason) {
+        guard isActive else { return }
+        let wasTimed = sessionEnd != nil
+        tickTimer?.invalidate()
+        tickTimer = nil
         sessionEnd = nil
         jiggler.stop()
         blocker.stop()
         isActive = false
-        updateIcon()
+
+        switch reason {
+        case .quit:
+            break   // keep the saved session, so it can be resumed on the next launch
+        case .user:
+            settings.savedSession = nil
+        case .finished:
+            settings.savedSession = nil
+            if wasTimed && settings.notifyOnEnd { notifier.sessionEnded() }
+        case .battery(let why):
+            settings.savedSession = nil
+            if settings.notifyOnEnd { notifier.stoppedByBattery(why) }
+        }
+        updateStatusItem()
     }
 
-    private func applyJiggleSettings() {
-        jiggler.interval = settings.jiggleInterval
-        jiggler.idleThreshold = settings.idleThreshold
-        if isActive && settings.jiggleEnabled {
-            if !AXIsProcessTrusted() { requestAccessibility() }
-            jiggler.start()
-        } else {
+    /// Once a second while a session runs: end of a timed session, countdown, battery rule.
+    private func tick() {
+        if let end = sessionEnd, end <= Date() {
+            endSession(.finished)
+            return
+        }
+        ticks += 1
+        if settings.batteryRule.isEnabled, ticks % 10 == 0,
+           let reason = batteryGuard.check(PowerSource.snapshot()) {
+            endSession(.battery(reason))
+            return
+        }
+        if settings.showCountdown && sessionEnd != nil { updateStatusItem() }
+    }
+
+    private func applyCursorSettings() {
+        guard isActive && settings.jiggleEnabled else {
             jiggler.stop()
+            return
+        }
+        jiggler.start(interval: settings.jiggleInterval, idleThreshold: settings.idleThreshold)
+    }
+
+    private func settingsChanged(_ change: Preferences.Change) {
+        switch change {
+        case .displaySleep:
+            if isActive { blocker.start(allowDisplaySleep: settings.allowDisplaySleep) }
+        case .cursor:
+            applyCursorSettings()
+            if settings.jiggleEnabled && isActive { showOnboardingIfNeeded() }
+        case .hotKey:
+            registerHotKey()
+        case .battery:
+            if isActive { batteryGuard.begin(rule: settings.batteryRule, with: PowerSource.snapshot()) }
+        case .statusItem, .other:
+            break
+        }
+        updateStatusItem()
+    }
+
+    private func registerHotKey() {
+        hotKey?.invalidate()
+        hotKey = HotKey(preset: settings.hotKey) { [weak self] in self?.endSession(.user) }
+        status.hotKeyAvailable = settings.hotKey == .off || hotKey != nil
+    }
+
+    // MARK: - Windows
+
+    private func showOnboardingIfNeeded() {
+        guard !AXIsProcessTrusted(), !windows.isVisible(.onboarding) else { return }
+        showOnboarding()
+    }
+
+    private func showOnboarding() {
+        windows.show(.onboarding, title: String(localized: "Cursor activity")) {
+            OnboardingView { [weak self] in self?.windows.close(.onboarding) }
         }
     }
 
-    private func requestAccessibility() {
-        let key = "AXTrustedCheckOptionPrompt" // value of kAXTrustedCheckOptionPrompt (the C global is not concurrency-safe in Swift 6)
-        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+    private func showSettings() {
+        windows.show(.settings, title: String(localized: "PíoPío Settings")) {
+            SettingsView(settings: settings, status: status)
+        }
+    }
+
+    private func showCustomSession() {
+        windows.show(.customSession, title: String(localized: "Custom session")) {
+            CustomSessionView(initial: settings.lastCustomDuration) { [weak self] duration in
+                self?.settings.lastCustomDuration = duration
+                self?.windows.close(.customSession)
+                self?.startSession(duration: duration)
+            } cancel: { [weak self] in
+                self?.windows.close(.customSession)
+            }
+        }
     }
 
     // MARK: - Status item
 
-    private func updateIcon() {
-        let name = isActive ? "bird.fill" : "bird"
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: "PíoPío")
+    private func updateStatusItem() {
+        guard let button = statusItem?.button else { return }
+        let image = NSImage(systemSymbolName: isActive ? "bird.fill" : "bird",
+                            accessibilityDescription: String(localized: "PíoPío"))
         image?.isTemplate = true
-        statusItem.button?.image = image
-        statusItem.button?.toolTip = statusText()
+        button.image = image
+        if settings.showCountdown, let end = sessionEnd {
+            button.title = " " + DurationText.countdown(end.timeIntervalSinceNow)
+            button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+            button.imagePosition = .imageLeading
+        } else {
+            button.title = ""
+            button.imagePosition = .imageOnly
+        }
+        button.toolTip = statusText()
     }
 
     private func statusText() -> String {
-        guard isActive else { return "PíoPío: inactivo" }
+        guard isActive else { return String(localized: "PíoPío is off") }
         if let end = sessionEnd {
-            return "Activo hasta las \(end.formatted(date: .omitted, time: .shortened))"
+            let time = end.formatted(date: .omitted, time: .shortened)
+            let left = DurationText.short(max(60, end.timeIntervalSinceNow.rounded(.up)))
+            return String(localized: "Awake until \(time) (\(left) left)")
         }
-        return "Activo indefinidamente"
+        return String(localized: "Awake indefinitely")
     }
 
     private func cursorText() -> String? {
         switch jiggler.state {
-        case .off: return nil
+        case .off:
+            return nil
         case .waiting(let remaining):
             return settings.idleThreshold == 0
-                ? "Cursor: en pausa mientras usas el Mac"
-                : "Cursor: en espera (te veo activo; actúa en \(remaining) s)"
-        case .active: return "Cursor: simulando actividad cada \(label(seconds: settings.jiggleInterval))"
-        case .needsPermission: return "Cursor: falta permiso de Accesibilidad"
+                ? String(localized: "Cursor: paused while you use the Mac")
+                : String(localized: "Cursor: waiting, you seem active (acts in \(DurationText.short(TimeInterval(remaining))))")
+        case .active:
+            return String(localized: "Cursor: simulating activity every \(DurationText.short(settings.jiggleInterval))")
+        case .needsPermission:
+            return String(localized: "Cursor: Accessibility permission missing")
         }
     }
 
@@ -113,97 +231,77 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
-        menu.addItem(info(statusText()))
-        if let cursor = cursorText() { menu.addItem(info(cursor)) }
+        menu.addItem(.info(statusText()))
+        if let cursor = cursorText() { menu.addItem(.info(cursor)) }
         if jiggler.state == .needsPermission {
-            menu.addItem(ActionItem("Abrir ajustes de Accesibilidad…") {
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+            menu.addItem(ActionItem(String(localized: "Allow Cursor Control…")) { [weak self] in
+                self?.showOnboarding()
             })
         }
         menu.addItem(.separator())
 
         if isActive {
-            menu.addItem(ActionItem("Detener   (⌃⌥⌘S)") { [weak self] in self?.stopSession() })
+            let preset = settings.hotKey
+            menu.addItem(ActionItem(String(localized: "Stop"), key: status.hotKeyAvailable ? preset.keyEquivalent : "",
+                                    modifiers: [.control, .option, .command]) { [weak self] in
+                self?.endSession(.user)
+            })
         } else {
-            menu.addItem(ActionItem("Activar indefinidamente") { [weak self] in self?.startSession(duration: nil) })
+            menu.addItem(ActionItem(String(localized: "Keep Awake Indefinitely")) { [weak self] in
+                self?.startSession(duration: nil)
+            })
         }
         let durations: [TimeInterval] = [15 * 60, 30 * 60, 3600, 2 * 3600, 4 * 3600, 8 * 3600]
-        menu.addItem(submenu(isActive ? "Reiniciar durante" : "Activar durante",
-                             durations.map { d in ActionItem(label(seconds: d)) { [weak self] in self?.startSession(duration: d) } }))
+        var durationItems: [NSMenuItem] = durations.map { d in
+            ActionItem(DurationText.short(d)) { [weak self] in self?.startSession(duration: d) }
+        }
+        durationItems.append(.separator())
+        durationItems.append(ActionItem(String(localized: "Custom…")) { [weak self] in self?.showCustomSession() })
+        menu.addItem(.submenu(isActive ? String(localized: "Restart For") : String(localized: "Keep Awake For"),
+                              durationItems))
         menu.addItem(.separator())
 
-        menu.addItem(ActionItem("Permitir que la pantalla se apague", checked: settings.allowDisplaySleep) { [weak self] in
-            guard let self else { return }
-            settings.allowDisplaySleep.toggle()
-            if isActive { blocker.start(allowDisplaySleep: settings.allowDisplaySleep) }
+        menu.addItem(ActionItem(String(localized: "Allow Display to Sleep"), checked: settings.allowDisplaySleep) {
+            [weak self] in self?.settings.allowDisplaySleep.toggle()
         })
-        menu.addItem(ActionItem("Simular actividad del cursor", checked: settings.jiggleEnabled) { [weak self] in
-            guard let self else { return }
-            settings.jiggleEnabled.toggle()
-            applyJiggleSettings()
+        menu.addItem(ActionItem(String(localized: "Simulate Cursor Activity"), checked: settings.jiggleEnabled) {
+            [weak self] in self?.settings.jiggleEnabled.toggle()
         })
-        let intervals: [TimeInterval] = [10, 30, 60, 120, 300]
-        menu.addItem(submenu("Cada", intervals.map { s in
-            ActionItem(label(seconds: s), checked: settings.jiggleInterval == s) { [weak self] in
-                self?.settings.jiggleInterval = s
-                self?.jiggler.interval = s
-            }
-        }))
-        let thresholds: [TimeInterval] = [0, 30, 60, 120, 300, 600]
-        menu.addItem(submenu("Tras inactividad de", thresholds.map { s in
-            ActionItem(s == 0 ? "Inmediatamente" : label(seconds: s), checked: settings.idleThreshold == s) { [weak self] in
-                self?.settings.idleThreshold = s
-                self?.applyJiggleSettings()
-            }
-        }))
+        menu.addItem(.submenu(String(localized: "Every"), choiceItems(
+            values: [10, 30, 60, 120, 300], current: settings.jiggleInterval,
+            set: { [weak self] in self?.settings.jiggleInterval = $0 })))
+        menu.addItem(.submenu(String(localized: "After Inactivity Of"), choiceItems(
+            values: [0, 30, 60, 120, 300, 600], current: settings.idleThreshold,
+            set: { [weak self] in self?.settings.idleThreshold = $0 })))
         menu.addItem(.separator())
 
         let loginEnabled = SMAppService.mainApp.status == .enabled
-        menu.addItem(ActionItem("Abrir al iniciar sesión", checked: loginEnabled) {
+        menu.addItem(ActionItem(String(localized: "Open at Login"), checked: loginEnabled) {
             do {
                 if loginEnabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }
             } catch {
                 NSSound.beep()
             }
         })
-        menu.addItem(ActionItem("Salir de PíoPío", key: "q") { NSApp.terminate(nil) })
+        menu.addItem(ActionItem(String(localized: "Settings…"), key: ",") { [weak self] in self?.showSettings() })
+        menu.addItem(.separator())
+        menu.addItem(ActionItem(String(localized: "Quit PíoPío"), key: "q") { NSApp.terminate(nil) })
     }
 
-    private func info(_ title: String) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-        item.isEnabled = false
-        return item
+    /// Preset values, the current custom value if it is not a preset, and "Custom…".
+    private func choiceItems(values: [TimeInterval], current: TimeInterval,
+                             set: @escaping (TimeInterval) -> Void) -> [NSMenuItem] {
+        func title(_ seconds: TimeInterval) -> String {
+            seconds == 0 ? String(localized: "Immediately") : DurationText.short(seconds)
+        }
+        var items: [NSMenuItem] = values.map { value in
+            ActionItem(title(value), checked: current == value) { set(value) }
+        }
+        if !values.contains(current) {
+            items.append(ActionItem(title(current), checked: true) {})
+        }
+        items.append(.separator())
+        items.append(ActionItem(String(localized: "Custom…")) { [weak self] in self?.showSettings() })
+        return items
     }
-
-    private func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-        let sub = NSMenu()
-        items.forEach(sub.addItem)
-        item.submenu = sub
-        return item
-    }
-
-    private func label(seconds: TimeInterval) -> String {
-        let s = Int(seconds)
-        if s < 60 { return "\(s) s" }
-        if s < 3600 { return "\(s / 60) min" }
-        return "\(s / 3600) h"
-    }
-}
-
-/// NSMenuItem that runs a closure.
-@MainActor
-final class ActionItem: NSMenuItem {
-    private let handler: () -> Void
-
-    init(_ title: String, checked: Bool = false, key: String = "", _ handler: @escaping () -> Void) {
-        self.handler = handler
-        super.init(title: title, action: #selector(fire), keyEquivalent: key)
-        target = self
-        state = checked ? .on : .off
-    }
-
-    required init(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-
-    @objc private func fire() { handler() }
 }

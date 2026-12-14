@@ -1,0 +1,706 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "1. Click **Open System Settings**.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Haz clic en **Abrir Ajustes del Sistema**."
+          }
+        }
+      }
+    },
+    "2. Turn on **PíoPío** in the Accessibility list. If it is not there, click **+** and choose it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Activa **PíoPío** en la lista de Accesibilidad. Si no aparece, pulsa **+** y elígelo."
+          }
+        }
+      }
+    },
+    "3. Come back: this window updates on its own.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Vuelve aquí: esta ventana se actualiza sola."
+          }
+        }
+      }
+    },
+    "After Inactivity Of": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras inactividad de"
+          }
+        }
+      }
+    },
+    "After inactivity of": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras inactividad de"
+          }
+        }
+      }
+    },
+    "Allow Cursor Control…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir el control del cursor…"
+          }
+        }
+      }
+    },
+    "Allow Display to Sleep": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir que la pantalla se apague"
+          }
+        }
+      }
+    },
+    "Allow the display to sleep": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir que la pantalla se apague"
+          }
+        }
+      }
+    },
+    "Another app is already using this shortcut. Pick a different one.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra app ya usa este atajo. Elige uno distinto."
+          }
+        }
+      }
+    },
+    "At %@ or less": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al %@ o menos"
+          }
+        }
+      }
+    },
+    "Awake indefinitely": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activo indefinidamente"
+          }
+        }
+      }
+    },
+    "Awake until %@ (%@ left)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activo hasta las %1$@ (quedan %2$@)"
+          }
+        }
+      }
+    },
+    "Battery": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batería"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar"
+          }
+        }
+      }
+    },
+    "Cursor activity": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actividad del cursor"
+          }
+        }
+      }
+    },
+    "Cursor: Accessibility permission missing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor: falta el permiso de Accesibilidad"
+          }
+        }
+      }
+    },
+    "Cursor: paused while you use the Mac": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor: en pausa mientras usas el Mac"
+          }
+        }
+      }
+    },
+    "Cursor: simulating activity every %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor: simulando actividad cada %@"
+          }
+        }
+      }
+    },
+    "Cursor: waiting, you seem active (acts in %@)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor: en espera, te veo activo (actúa en %@)"
+          }
+        }
+      }
+    },
+    "Custom session": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesión personalizada"
+          }
+        }
+      }
+    },
+    "Custom…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personalizado…"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo"
+          }
+        }
+      }
+    },
+    "Emergency stop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parada de emergencia"
+          }
+        }
+      }
+    },
+    "Ends at": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termina a las"
+          }
+        }
+      }
+    },
+    "Every": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General"
+          }
+        }
+      }
+    },
+    "Hours: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horas: %@"
+          }
+        }
+      }
+    },
+    "Immediately": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inmediatamente"
+          }
+        }
+      }
+    },
+    "It never reads what you type or what is on screen.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nunca lee lo que escribes ni lo que hay en pantalla."
+          }
+        }
+      }
+    },
+    "It only acts after the idle time you chose, and stops the moment you touch the mouse or keyboard.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo actúa tras el tiempo de inactividad que elijas, y se detiene en cuanto tocas el ratón o el teclado."
+          }
+        }
+      }
+    },
+    "Keep Awake For": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar durante"
+          }
+        }
+      }
+    },
+    "Keep Awake Indefinitely": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar indefinidamente"
+          }
+        }
+      }
+    },
+    "Keep awake": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener despierto"
+          }
+        }
+      }
+    },
+    "Keep awake %@ more": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ más despierto"
+          }
+        }
+      }
+    },
+    "Keeping the Mac awake works without this permission.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener el Mac despierto funciona sin este permiso."
+          }
+        }
+      }
+    },
+    "Let PíoPío move the cursor": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja que PíoPío mueva el cursor"
+          }
+        }
+      }
+    },
+    "Minutes: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minutos: %@"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguno"
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no"
+          }
+        }
+      }
+    },
+    "Notify me when a session ends": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisarme cuando termine una sesión"
+          }
+        }
+      }
+    },
+    "Open System Settings": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Ajustes del Sistema"
+          }
+        }
+      }
+    },
+    "Open at Login": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir al iniciar sesión"
+          }
+        }
+      }
+    },
+    "Open at login": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir al iniciar sesión"
+          }
+        }
+      }
+    },
+    "Permission granted": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permiso concedido"
+          }
+        }
+      }
+    },
+    "PíoPío": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PíoPío"
+          }
+        }
+      }
+    },
+    "PíoPío Settings": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes de PíoPío"
+          }
+        }
+      }
+    },
+    "PíoPío is keeping your Mac awake": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PíoPío mantiene el Mac despierto"
+          }
+        }
+      }
+    },
+    "PíoPío is off": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PíoPío: inactivo"
+          }
+        }
+      }
+    },
+    "PíoPío stopped": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PíoPío se ha detenido"
+          }
+        }
+      }
+    },
+    "Quit PíoPío": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir de PíoPío"
+          }
+        }
+      }
+    },
+    "Restart For": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reiniciar durante"
+          }
+        }
+      }
+    },
+    "Resume the last session when PíoPío opens": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retomar la última sesión al abrir PíoPío"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes…"
+          }
+        }
+      }
+    },
+    "Shortcut": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atajo"
+          }
+        }
+      }
+    },
+    "Show the time left next to the menu bar icon": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar el tiempo restante junto al icono de la barra de menús"
+          }
+        }
+      }
+    },
+    "Simulate Cursor Activity": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simular actividad del cursor"
+          }
+        }
+      }
+    },
+    "Simulate cursor activity": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simular actividad del cursor"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener"
+          }
+        }
+      }
+    },
+    "Stop when the Mac switches to battery power": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener cuando el Mac pase a usar la batería"
+          }
+        }
+      }
+    },
+    "Stop when the battery runs low": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener cuando quede poca batería"
+          }
+        }
+      }
+    },
+    "Stops the session and the cursor helper from any app.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detiene la sesión y el cursor desde cualquier app."
+          }
+        }
+      }
+    },
+    "The PíoPío session has ended.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sesión de PíoPío ha terminado."
+          }
+        }
+      }
+    },
+    "The battery is at %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La batería está al %@."
+          }
+        }
+      }
+    },
+    "The pointer moves 1 px and straight back, only after you have been idle for the time above, and never within 2 s of real input.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El puntero se mueve 1 px y vuelve al instante, solo tras el tiempo de inactividad indicado y nunca en los 2 s siguientes a un uso real."
+          }
+        }
+      }
+    },
+    "To simulate activity, PíoPío moves the pointer 1 pixel and straight back while you are away. macOS asks for the Accessibility permission for any app that does this.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para simular actividad, PíoPío mueve el puntero 1 píxel y lo devuelve a su sitio mientras no estás. macOS pide el permiso de Accesibilidad a cualquier app que haga esto."
+          }
+        }
+      }
+    },
+    "Waiting for permission…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando el permiso…"
+          }
+        }
+      }
+    },
+    "Your Mac can sleep again": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu Mac ya puede dormir"
+          }
+        }
+      }
+    },
+    "Your Mac switched to battery power.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu Mac ha pasado a usar la batería."
+          }
+        }
+      }
+    },
+    "macOS did not accept the change. Try again from System Settings → General → Login Items.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no aceptó el cambio. Inténtalo en Ajustes del Sistema → General → Ítems de inicio."
+          }
+        }
+      }
+    },
+    "s": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "s"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

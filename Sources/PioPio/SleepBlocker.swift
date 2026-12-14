@@ -1,3 +1,4 @@
+import Foundation
 import IOKit.pwr_mgt
 
 /// Keeps the Mac awake through an IOKit power assertion (the same mechanism `caffeinate` uses).
@@ -11,10 +12,11 @@ final class SleepBlocker {
         let type = allowDisplaySleep
             ? kIOPMAssertionTypePreventUserIdleSystemSleep
             : kIOPMAssertionTypePreventUserIdleDisplaySleep
+        let reason = String(localized: "PíoPío is keeping your Mac awake")
         let result = IOPMAssertionCreateWithName(
             type as CFString,
             IOPMAssertionLevel(kIOPMAssertionLevelOn),
-            "PíoPío mantiene el Mac despierto" as CFString,
+            reason as CFString,
             &assertionID)
         isActive = (result == kIOReturnSuccess)
     }
