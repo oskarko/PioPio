@@ -700,6 +700,16 @@
           }
         }
       }
+    },
+    "Allow PíoPío in System Settings → General → Login Items.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite PíoPío en Ajustes del Sistema → General → Ítems de inicio."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

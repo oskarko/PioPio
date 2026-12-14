@@ -19,6 +19,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var sessionEnd: Date?          // nil while active = no time limit
     private var tickTimer: Timer?
     private var ticks = 0
+    /// The onboarding window opens on its own once per launch at most; after that only from the menu.
+    private var onboardingShownAutomatically = false
+    private var shownSymbol: String?
 
     private enum EndReason {
         case user, finished, battery(BatteryStopReason), quit
@@ -66,7 +69,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settings.savedSession = SavedSession(end: sessionEnd)
         blocker.start(allowDisplaySleep: settings.allowDisplaySleep)
         batteryGuard.begin(rule: settings.batteryRule, with: PowerSource.snapshot())
-        if duration != nil && settings.notifyOnEnd { notifier.requestAuthorization() }
+        // Both timed sessions and battery stops can notify, so ask on any session start.
+        if settings.notifyOnEnd { notifier.requestAuthorization() }
 
         ticks = 0
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
@@ -153,8 +157,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Windows
 
+    /// Opens the permission window by itself only the first time it is needed in this launch, so
+    /// changing cursor settings while the permission is missing does not keep stealing focus.
     private func showOnboardingIfNeeded() {
-        guard !AXIsProcessTrusted(), !windows.isVisible(.onboarding) else { return }
+        guard !onboardingShownAutomatically, !AXIsProcessTrusted(), !windows.isVisible(.onboarding)
+        else { return }
+        onboardingShownAutomatically = true
         showOnboarding()
     }
 
@@ -186,10 +194,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateStatusItem() {
         guard let button = statusItem?.button else { return }
-        let image = NSImage(systemSymbolName: isActive ? "bird.fill" : "bird",
-                            accessibilityDescription: String(localized: "PíoPío"))
-        image?.isTemplate = true
-        button.image = image
+        let symbol = isActive ? "bird.fill" : "bird"
+        if symbol != shownSymbol {   // called every second with the countdown: only swap when needed
+            let image = NSImage(systemSymbolName: symbol, accessibilityDescription: String(localized: "PíoPío"))
+            image?.isTemplate = true
+            button.image = image
+            shownSymbol = symbol
+        }
         if settings.showCountdown, let end = sessionEnd {
             button.title = " " + DurationText.countdown(end.timeIntervalSinceNow)
             button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)

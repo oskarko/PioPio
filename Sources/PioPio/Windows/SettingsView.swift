@@ -12,14 +12,18 @@ final class RuntimeStatus {
 struct SettingsView: View {
     @Bindable var settings: Preferences
     let status: RuntimeStatus
-    @State private var openAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var loginStatus = SMAppService.mainApp.status
     @State private var loginError = false
 
     var body: some View {
         Form {
             Section("General") {
-                Toggle("Open at login", isOn: $openAtLogin)
-                    .onChange(of: openAtLogin) { _, enabled in setOpenAtLogin(enabled) }
+                Toggle("Open at login", isOn: openAtLogin)
+                if loginStatus == .requiresApproval {
+                    Text("Allow PíoPío in System Settings → General → Login Items.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 if loginError {
                     Text("macOS did not accept the change. Try again from System Settings → General → Login Items.")
                         .font(.caption)
@@ -95,13 +99,20 @@ struct SettingsView: View {
             set: { settings[keyPath: keyPath] = TimeInterval($0).clamped(to: range) })
     }
 
-    private func setOpenAtLogin(_ enabled: Bool) {
-        do {
-            if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-            loginError = false
-        } catch {
-            loginError = true
-        }
+    /// Always shows what macOS reports, so a refused change does not leave the switch in the wrong
+    /// position.
+    private var openAtLogin: Binding<Bool> {
+        Binding(
+            get: { loginStatus == .enabled },
+            set: { enabled in
+                do {
+                    if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+                    loginError = false
+                } catch {
+                    loginError = true
+                }
+                loginStatus = SMAppService.mainApp.status
+            })
     }
 }
 

@@ -18,44 +18,44 @@ public final class Preferences {
     @ObservationIgnored private let defaults: UserDefaults
 
     public var allowDisplaySleep: Bool {
-        didSet { save(allowDisplaySleep, Key.allowDisplaySleep, .displaySleep) }
+        didSet { save(allowDisplaySleep, old: oldValue, Key.allowDisplaySleep, .displaySleep) }
     }
     public var jiggleEnabled: Bool {
-        didSet { save(jiggleEnabled, Key.jiggleEnabled, .cursor) }
+        didSet { save(jiggleEnabled, old: oldValue, Key.jiggleEnabled, .cursor) }
     }
     /// Seconds between nudges, within `intervalRange`.
     public var jiggleInterval: TimeInterval {
-        didSet { save(jiggleInterval, Key.jiggleInterval, .cursor) }
+        didSet { save(jiggleInterval, old: oldValue, Key.jiggleInterval, .cursor) }
     }
     /// Seconds of inactivity before the helper acts, within `thresholdRange`. 0 means immediately.
     public var idleThreshold: TimeInterval {
-        didSet { save(idleThreshold, Key.idleThreshold, .cursor) }
+        didSet { save(idleThreshold, old: oldValue, Key.idleThreshold, .cursor) }
     }
     public var showCountdown: Bool {
-        didSet { save(showCountdown, Key.showCountdown, .statusItem) }
+        didSet { save(showCountdown, old: oldValue, Key.showCountdown, .statusItem) }
     }
     public var notifyOnEnd: Bool {
-        didSet { save(notifyOnEnd, Key.notifyOnEnd, .other) }
+        didSet { save(notifyOnEnd, old: oldValue, Key.notifyOnEnd, .other) }
     }
     public var hotKey: HotKeyPreset {
-        didSet { save(hotKey.rawValue, Key.hotKey, .hotKey) }
+        didSet { save(hotKey.rawValue, old: oldValue.rawValue, Key.hotKey, .hotKey) }
     }
     public var stopOnBattery: Bool {
-        didSet { save(stopOnBattery, Key.stopOnBattery, .battery) }
+        didSet { save(stopOnBattery, old: oldValue, Key.stopOnBattery, .battery) }
     }
     public var stopBelowEnabled: Bool {
-        didSet { save(stopBelowEnabled, Key.stopBelowEnabled, .battery) }
+        didSet { save(stopBelowEnabled, old: oldValue, Key.stopBelowEnabled, .battery) }
     }
     /// Battery percentage, within `batteryLevelRange`.
     public var stopBelowLevel: Int {
-        didSet { save(stopBelowLevel, Key.stopBelowLevel, .battery) }
+        didSet { save(stopBelowLevel, old: oldValue, Key.stopBelowLevel, .battery) }
     }
     public var restoreLastSession: Bool {
-        didSet { save(restoreLastSession, Key.restoreLastSession, .other) }
+        didSet { save(restoreLastSession, old: oldValue, Key.restoreLastSession, .other) }
     }
     /// Length of the last custom session, used as the starting value next time.
     public var lastCustomDuration: TimeInterval {
-        didSet { save(lastCustomDuration, Key.lastCustomDuration, .other) }
+        didSet { save(lastCustomDuration, old: oldValue, Key.lastCustomDuration, .other) }
     }
     /// The running session, kept so it can be resumed after a relaunch.
     public var savedSession: SavedSession? {
@@ -104,7 +104,10 @@ public final class Preferences {
             .flatMap { try? JSONDecoder().decode(SavedSession.self, from: $0) }
     }
 
-    private func save(_ value: Any, _ key: String, _ change: Change) {
+    /// Persists and reports a change. Writing the value a property already has does nothing, so a
+    /// stepper or text field that re-sends the same number does not restart the cursor helper.
+    private func save<Value: Equatable>(_ value: Value, old: Value, _ key: String, _ change: Change) {
+        guard value != old else { return }
         defaults.set(value, forKey: key)
         onChange?(change)
     }

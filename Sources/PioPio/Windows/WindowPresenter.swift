@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Shows SwiftUI views in reusable AppKit windows. A menu bar app has no scenes of its own.
 @MainActor
-final class WindowPresenter {
+final class WindowPresenter: NSObject, NSWindowDelegate {
     enum ID: String {
         case settings, customSession, onboarding
     }
@@ -33,6 +33,14 @@ final class WindowPresenter {
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable],
                               backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
+        window.delegate = self
         return window
+    }
+
+    /// Drops the SwiftUI content of a closed window, which ends its tasks (such as the onboarding
+    /// permission check) instead of leaving them running in a hidden window.
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow else { return }
+        DispatchQueue.main.async { window.contentViewController = nil }
     }
 }

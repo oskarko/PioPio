@@ -118,4 +118,14 @@ struct SettingsTests {
         settings.hotKey = .off
         #expect(changes == [.cursor, .battery, .hotKey])
     }
+
+    @Test func writingTheSameValueReportsNothing() {
+        let settings = Preferences(defaults: makeDefaults())
+        var changes: [Preferences.Change] = []
+        settings.onChange = { changes.append($0) }
+        settings.jiggleInterval = settings.jiggleInterval
+        settings.hotKey = settings.hotKey
+        settings.stopOnBattery = settings.stopOnBattery
+        #expect(changes.isEmpty)
+    }
 }

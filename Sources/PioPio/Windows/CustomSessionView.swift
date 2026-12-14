@@ -28,8 +28,11 @@ struct CustomSessionView: View {
                     Text("Minutes: \(String(minutes))")
                 }
                 if duration > 0 {
-                    LabeledContent("Ends at") {
-                        Text(Date.now.addingTimeInterval(duration), style: .time)
+                    // Re-evaluated every minute, so the time stays right while the window is open.
+                    TimelineView(.everyMinute) { context in
+                        LabeledContent("Ends at") {
+                            Text(context.date.addingTimeInterval(duration), style: .time)
+                        }
                     }
                 }
             }
