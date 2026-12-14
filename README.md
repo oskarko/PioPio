@@ -11,7 +11,7 @@
 
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey">
-  <img alt="Swift" src="https://img.shields.io/badge/Swift-6-orange">
+  <img alt="Swift" src="https://img.shields.io/badge/Swift-6.2-orange">
   <img alt="Languages" src="https://img.shields.io/badge/languages-English%20%C2%B7%20Espa%C3%B1ol-informational">
   <img alt="Version" src="https://img.shields.io/badge/version-0.2.0-yellow">
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
@@ -38,7 +38,10 @@ fight a real mouse.**
 - **Sessions**: run indefinitely, for 15 min to 8 h, or for any **custom** length. Restart or stop at
   any time.
 - **Countdown** (optional): the time left next to the menu bar icon.
-- **Notifications** when a timed session ends, with *Keep awake 15 min more* and *1 h more* actions.
+- **Notifications** when a timed session ends, with *Keep awake 15 min more* and *1 h more* actions,
+  and when a battery rule stops a session.
+- **Honest status**: if macOS refuses the power assertion, the menu says so instead of pretending the
+  Mac is being kept awake.
 - **Battery rules** (optional): stop when the Mac switches to battery power, or when the battery drops
   to a level you choose.
 - **Resume the last session** when PíoPío opens again (opt-in), for example after a restart.
@@ -66,8 +69,9 @@ fight a real mouse.**
 
 Every second, a single timer:
 
-1. reads the system idle time (`CGEventSource.secondsSinceLastEventType`, HID state) and treats any
-   input that arrived after the helper's own last nudge as real user activity;
+1. reads the system idle time (`CGEventSource.secondsSinceLastEventType`, HID state). Keyboard,
+   clicks and scroll always count as real activity at once; mouse movement counts too, except during
+   a short grace window right after the helper's own nudge;
 2. compares the pointer position with where it was left (each nudge returns to its starting point, so
    any difference is the user);
 3. only if the user has been idle for at least `max(threshold, 2 s)` **and** at least `interval`
@@ -79,7 +83,7 @@ you're away.
 ## Requirements
 
 - macOS 14 Sonoma or later (tested on macOS 27)
-- Xcode command line tools with Swift 6
+- Xcode 26 or its command line tools (Swift 6.2)
 - **Accessibility** permission, only if you enable the simulated cursor activity
   (System Settings → Privacy & Security → Accessibility)
 - **Notifications** permission, only if you want the end-of-session alerts
@@ -104,6 +108,10 @@ Run the unit tests (Swift Testing) with:
 ```sh
 swift test
 ```
+
+The app is a **universal binary** (Apple silicon and Intel) signed with the **Hardened Runtime**.
+When the identity is a *Developer ID* certificate, the signature also gets a secure timestamp, as
+notarization requires; development builds skip it, so they work offline.
 
 For everyday use, copy `PioPio.app` to `/Applications` and turn on **Open at login** from the menu.
 
@@ -170,6 +178,15 @@ language code to `CFBundleLocalizations` in `Resources/Info.plist`.
 - [x] Optional auto-stop on battery or below a battery level
 - [x] Remember and restore the last session on launch (opt-in)
 - [x] Onboarding window that explains the Accessibility permission
+
+### 🛠️ Since 0.2.0 (on `main`, next release)
+
+- [x] The cursor helper pauses while the Mac is locked and lets the display sleep until unlock
+- [x] Keyboard, clicks and scroll count as real activity at once, even right after a nudge
+- [x] A refused power assertion is shown in the menu; switching assertions never leaves a gap
+- [x] Preferences are clamped on every change, not only on load
+- [x] Open at login status shared by the menu and Settings, always up to date
+- [x] Universal binary with the Hardened Runtime, ready for notarization
 
 ### 🔭 v0.x: Future ideas
 
