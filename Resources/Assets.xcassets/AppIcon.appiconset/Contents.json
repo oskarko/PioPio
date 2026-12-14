@@ -21,12 +21,6 @@
     {
       "filename": "icon_64.png",
       "idiom": "mac",
-      "scale": "1x",
-      "size": "64x64"
-    },
-    {
-      "filename": "icon_64.png",
-      "idiom": "mac",
       "scale": "2x",
       "size": "32x32"
     },
@@ -35,12 +29,6 @@
       "idiom": "mac",
       "scale": "1x",
       "size": "128x128"
-    },
-    {
-      "filename": "icon_128.png",
-      "idiom": "mac",
-      "scale": "2x",
-      "size": "64x64"
     },
     {
       "filename": "icon_256.png",

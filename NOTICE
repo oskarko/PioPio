@@ -6,9 +6,9 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 Name and icon
 -------------
 "PíoPío" and the PíoPío icon (docs/icon.png and every image in
-Resources/AppIcon.appiconset) are not covered by the Apache License. As stated in
-Section 6 of that license, it grants no permission to use the trade names,
-trademarks, service marks or product names of the Licensor.
+Resources/Assets.xcassets/AppIcon.appiconset) are not covered by the Apache
+License. As stated in Section 6 of that license, it grants no permission to use
+the trade names, trademarks, service marks or product names of the Licensor.
 
 You are welcome to fork, modify and redistribute the code under the Apache
 License. If you distribute a modified version, give it a different name and a

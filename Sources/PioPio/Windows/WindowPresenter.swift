@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 final class WindowPresenter: NSObject, NSWindowDelegate {
     enum ID: String {
-        case settings, customSession, onboarding
+        case settings, customSession, onboarding, about
     }
 
     private var windows: [ID: NSWindow] = [:]

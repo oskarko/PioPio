@@ -1,0 +1,132 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCalendarsFullAccessUsageDescription" : {
+      "comment" : "Privacy prompt",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PíoPío liest Beginn und Ende von Terminen in den Kalendern, die du auswählst, nur um den Mac währenddessen wach zu halten. Nichts verlässt deinen Mac."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "PíoPío reads the start and end times of events in the calendars you choose, only to keep the Mac awake during them. Nothing leaves your Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PíoPío lee la hora de inicio y fin de los eventos de los calendarios que elijas, solo para mantener el Mac despierto durante ellos. Nada sale de tu Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PíoPío lit l'heure de début et de fin des événements des calendriers que vous choisissez, uniquement pour garder le Mac éveillé pendant ceux-ci. Rien ne quitte votre Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PíoPío legge l'ora di inizio e di fine degli eventi nei calendari che scegli, solo per mantenere attivo il Mac durante quegli eventi. Nulla lascia il tuo Mac."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PíoPío lê o horário de início e fim dos eventos dos calendários que você escolher, só para manter o Mac acordado durante eles. Nada sai do seu Mac."
+          }
+        }
+      }
+    },
+    "NSLocationUsageDescription" : {
+      "comment" : "Privacy prompt",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS teilt den Namen des WLANs nur mit Apps, die Ortungsdienste nutzen dürfen. PíoPío liest den Netzwerknamen für deine WLAN-Regel und speichert oder sendet nie deinen Standort."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS only shares the name of the Wi-Fi network with apps allowed to use Location. PíoPío reads the network name to apply your Wi-Fi rule and never stores or sends your location."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS solo comparte el nombre de la red Wi-Fi con las apps que pueden usar la Localización. PíoPío lee el nombre de la red para aplicar tu regla de Wi-Fi y nunca guarda ni envía tu ubicación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ne partage le nom du réseau Wi-Fi qu'avec les apps autorisées à utiliser la localisation. PíoPío lit le nom du réseau pour appliquer votre règle Wi-Fi et n'enregistre ni n'envoie jamais votre position."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS condivide il nome della rete Wi-Fi solo con le app che possono usare la posizione. PíoPío legge il nome della rete per applicare la tua regola Wi-Fi e non salva né invia mai la tua posizione."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS só compartilha o nome da rede Wi-Fi com apps que podem usar a Localização. O PíoPío lê o nome da rede para aplicar sua regra de Wi-Fi e nunca guarda nem envia sua localização."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "comment" : "Privacy prompt",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS teilt den Namen des WLANs nur mit Apps, die Ortungsdienste nutzen dürfen. PíoPío liest den Netzwerknamen für deine WLAN-Regel und speichert oder sendet nie deinen Standort."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS only shares the name of the Wi-Fi network with apps allowed to use Location. PíoPío reads the network name to apply your Wi-Fi rule and never stores or sends your location."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS solo comparte el nombre de la red Wi-Fi con las apps que pueden usar la Localización. PíoPío lee el nombre de la red para aplicar tu regla de Wi-Fi y nunca guarda ni envía tu ubicación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ne partage le nom du réseau Wi-Fi qu'avec les apps autorisées à utiliser la localisation. PíoPío lit le nom du réseau pour appliquer votre règle Wi-Fi et n'enregistre ni n'envoie jamais votre position."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS condivide il nome della rete Wi-Fi solo con le app che possono usare la posizione. PíoPío legge il nome della rete per applicare la tua regola Wi-Fi e non salva né invia mai la tua posizione."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS só compartilha o nome da rede Wi-Fi com apps que podem usar a Localização. O PíoPío lê o nome da rede para aplicar sua regra de Wi-Fi e nunca guarda nem envia sua localização."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

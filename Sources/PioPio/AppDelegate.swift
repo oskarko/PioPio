@@ -5,9 +5,14 @@ import ServiceManagement
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    /// For App Intents, which run in this process.
+    private(set) static weak var shared: AppDelegate?
+
     private var statusItem: NSStatusItem!
     private let settings = Preferences()
     private let status = RuntimeStatus()
+    private lazy var monitor = AutomationMonitor(settings: settings)
+    private var automation = AutomationController()
     private let blocker = SleepBlocker()
     private let jiggler = CursorJiggler()
     private let notifier = Notifier()
@@ -16,6 +21,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var batteryGuard = BatteryGuard(rule: BatteryRule())
 
     private var isActive = false
+    /// Who started the running session; nil while none runs.
+    private var origin: SessionOrigin?
     private var sessionEnd: Date?          // nil while active = no time limit
     private var tickTimer: Timer?
     private var ticks = 0
@@ -26,14 +33,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// nobody is there to keep "present", and the lock screen should not stay lit.
     private var sessionLocked = false
     private var lastError: String?
+    /// Set by the Focus filter while a Focus that uses it is on.
+    private var focusPausesCursor = false
+    private var focusPausesSession = false
+    private var unsavedHistorySeconds = 0
 
     private enum EndReason {
-        case user, finished, battery(BatteryStopReason), quit
+        case user, finished, battery(BatteryStopReason), automation, quit
     }
 
     // MARK: - Lifecycle
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Self.shared = self
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu()
         menu.delegate = self
@@ -46,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         notifier.setUp()
         notifier.onExtend = { [weak self] seconds in self?.startSession(duration: seconds) }
         settings.onChange = { [weak self] change in self?.settingsChanged(change) }
+        settings.usageHistory.prune(now: Date(), calendar: .current)
         registerHotKey()
         // Locking the screen does not resign the console session, so the workspace
         // notifications alone miss the normal lock (shortcut, Apple menu, lid). The
@@ -75,11 +88,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             settings.savedSession = nil
         }
+        monitor.onChange = { [weak self] in self?.automationChanged() }
+        monitor.refresh()
         updateStatusItem()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         endSession(.quit)
+        monitor.stop()
         hotKey?.invalidate()
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         DistributedNotificationCenter.default().removeObserver(self)
@@ -109,6 +125,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Re-creates the power assertion for the current lock/display settings, and says so
     /// in the menu if IOKit refuses instead of leaving a session that only looks awake.
     private func reapplyBlocker() {
+        if focusPausesSession {
+            blocker.stop()
+            lastError = nil
+            return
+        }
         if blocker.start(allowDisplaySleep: settings.allowDisplaySleep || sessionLocked) {
             lastError = nil
         } else {
@@ -120,19 +141,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Session
 
-    private func startSession(duration: TimeInterval?) {
+    private func startSession(duration: TimeInterval?, origin: SessionOrigin = .manual) {
         if isActive { endSession(.quit) }   // restarting: no notification, saved session replaced below
-        guard blocker.start(allowDisplaySleep: settings.allowDisplaySleep || sessionLocked) else {
+        guard focusPausesSession || blocker.start(allowDisplaySleep: settings.allowDisplaySleep || sessionLocked) else {
             lastError = String(localized: "macOS refused to keep the Mac awake. Try again.")
             settings.savedSession = nil
             updateStatusItem()
-            NSSound.beep()
+            if origin == .manual { NSSound.beep() }
             return
         }
         lastError = nil
         isActive = true
+        self.origin = origin
         sessionEnd = duration.map { Date().addingTimeInterval($0) }
-        settings.savedSession = SavedSession(end: sessionEnd)
+        // Automatic sessions follow their rules and are not resumed after a relaunch.
+        settings.savedSession = origin == .manual ? SavedSession(end: sessionEnd) : nil
         batteryGuard.begin(rule: settings.batteryRule, with: PowerSource.snapshot())
         // Both timed sessions and battery stops can notify, so ask on any session start.
         if settings.notifyOnEnd { notifier.requestAuthorization() }
@@ -153,26 +176,108 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard isActive else { return }
         lastError = nil
         let wasTimed = sessionEnd != nil
+        saveHistory()
         tickTimer?.invalidate()
         tickTimer = nil
         sessionEnd = nil
         jiggler.stop()
         blocker.stop()
         isActive = false
+        origin = nil
 
         switch reason {
         case .quit:
             break   // keep the saved session, so it can be resumed on the next launch
         case .user:
             settings.savedSession = nil
+            automation.sessionStoppedByUser(triggered: monitor.isTriggered)
         case .finished:
             settings.savedSession = nil
             if wasTimed && settings.notifyOnEnd { notifier.sessionEnded() }
         case .battery(let why):
             settings.savedSession = nil
+            // Like a manual stop: do not let a rule start it again straight away.
+            automation.sessionStoppedByUser(triggered: monitor.isTriggered)
             if settings.notifyOnEnd { notifier.stoppedByBattery(why) }
+        case .automation:
+            settings.savedSession = nil
         }
         updateStatusItem()
+        // A rule that still matches takes over when a timed session finishes.
+        if case .finished = reason { automationChanged() }
+    }
+
+    // MARK: - Automation
+
+    private func automationChanged() {
+        switch automation.evaluate(triggered: monitor.isTriggered, session: isActive ? origin : nil) {
+        case .start: startSession(duration: nil, origin: .automatic)
+        case .stop: endSession(.automation)
+        case .none: updateStatusItem()
+        }
+    }
+
+    // MARK: - Outside requests (URL scheme, App Intents, Focus filter)
+
+    var isKeepingAwake: Bool { isActive }
+
+    func startSession(minutes: Int?) {
+        startSession(duration: minutes.map { TimeInterval($0.clamped(to: 1...1435)) * 60 })
+    }
+
+    func stopSession() {
+        endSession(.user)
+    }
+
+    func toggleSession() {
+        if isActive { endSession(.user) } else { startSession(duration: nil) }
+    }
+
+    func applyFocusFilter(pauseCursor: Bool, pauseSession: Bool) {
+        guard pauseCursor != focusPausesCursor || pauseSession != focusPausesSession else { return }
+        focusPausesCursor = pauseCursor
+        focusPausesSession = pauseSession
+        if isActive {
+            reapplyBlocker()
+            applyCursorSettings()
+        }
+        updateStatusItem()
+    }
+
+    /// piopio://start, piopio://start?minutes=30, piopio://stop and piopio://toggle.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls where url.scheme?.lowercased() == "piopio" {
+            let command = (url.host() ?? url.path()).trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased()
+            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            let minutes = query.first { $0.name == "minutes" }?.value.flatMap(Int.init)
+            switch command {
+            case "start": startSession(minutes: minutes.flatMap { $0 > 0 ? $0 : nil })
+            case "stop": stopSession()
+            case "toggle": toggleSession()
+            default: NSSound.beep()
+            }
+        }
+    }
+
+    // MARK: - History
+
+    private func recordSecond() {
+        guard settings.recordHistory, !focusPausesSession else { return }
+        settings.usageHistory.add(seconds: 1, at: Date(), calendar: .current)
+        unsavedHistorySeconds += 1
+        if unsavedHistorySeconds >= 60 { saveHistory() }
+    }
+
+    private func saveHistory() {
+        guard unsavedHistorySeconds > 0 else { return }
+        unsavedHistorySeconds = 0
+        settings.saveUsageHistory()
+    }
+
+    private func clearHistory() {
+        unsavedHistorySeconds = 0
+        settings.usageHistory.clear()
+        settings.saveUsageHistory()
     }
 
     /// Once a second while a session runs: end of a timed session, countdown, battery rule.
@@ -182,16 +287,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         ticks += 1
+        recordSecond()
         if settings.batteryRule.isEnabled, ticks % 10 == 0,
            let reason = batteryGuard.check(PowerSource.snapshot()) {
             endSession(.battery(reason))
             return
         }
-        if settings.showCountdown && sessionEnd != nil { updateStatusItem() }
+        if showsCountdown && sessionEnd != nil { updateStatusItem() }
     }
 
     private func applyCursorSettings() {
-        guard isActive && settings.jiggleEnabled && !sessionLocked else {
+        guard isActive && settings.jiggleEnabled && !sessionLocked && !focusPausesCursor && !focusPausesSession else {
             jiggler.stop()
             return
         }
@@ -209,6 +315,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             registerHotKey()
         case .battery:
             if isActive { batteryGuard.begin(rule: settings.batteryRule, with: PowerSource.snapshot()) }
+        case .automation:
+            monitor.refresh()
         case .statusItem, .other:
             break
         }
@@ -241,7 +349,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func showSettings() {
         status.loginStatus = SMAppService.mainApp.status
         windows.show(.settings, title: String(localized: "PíoPío Settings")) {
-            SettingsView(settings: settings, status: status)
+            SettingsView(settings: settings, status: status, monitor: monitor) { [weak self] in
+                self?.clearHistory()
+            }
+        }
+    }
+
+    private func showAbout() {
+        windows.show(.about, title: String(localized: "About PíoPío")) {
+            AboutView()
         }
     }
 
@@ -259,39 +375,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Status item
 
+    /// The countdown-only icon style always shows the time left, whatever the countdown setting.
+    private var showsCountdown: Bool {
+        settings.showCountdown || settings.menuBarIcon == .countdownOnly
+    }
+
     private func updateStatusItem() {
         guard let button = statusItem?.button else { return }
-        let symbol = isActive ? "bird.fill" : "bird"
+        let icon = settings.menuBarIcon
+        let symbol = icon.symbolName(active: isActive)
         if symbol != shownSymbol {   // called every second with the countdown: only swap when needed
             let image = NSImage(systemSymbolName: symbol, accessibilityDescription: String(localized: "PíoPío"))
+                ?? NSImage(systemSymbolName: "bird", accessibilityDescription: String(localized: "PíoPío"))
             image?.isTemplate = true
             button.image = image
             shownSymbol = symbol
         }
-        if settings.showCountdown, let end = sessionEnd {
-            button.title = " " + DurationText.countdown(end.timeIntervalSinceNow)
-            button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
-            button.imagePosition = .imageLeading
-        } else {
+        var title = ""
+        if isActive && showsCountdown {
+            title = sessionEnd.map { DurationText.countdown($0.timeIntervalSinceNow) } ?? (icon == .countdownOnly ? "∞" : "")
+        }
+        let showsSymbol = icon.showsSymbol(active: isActive)
+        if title.isEmpty {
             button.title = ""
             button.imagePosition = .imageOnly
+        } else {
+            button.title = showsSymbol ? " " + title : title
+            button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+            button.imagePosition = showsSymbol ? .imageLeading : .noImage
         }
         button.toolTip = statusText()
+        // VoiceOver reads the state, not only the app name.
+        button.setAccessibilityLabel(String(localized: "PíoPío"))
+        button.setAccessibilityValue(statusText())
     }
 
-    private func statusText() -> String {
+    func statusText() -> String {
         guard isActive else { return String(localized: "PíoPío is off") }
+        if focusPausesSession { return String(localized: "Paused by a Focus: the Mac can sleep") }
+        var text: String
         if let end = sessionEnd {
             let time = end.formatted(date: .omitted, time: .shortened)
             let left = DurationText.short(max(60, end.timeIntervalSinceNow.rounded(.up)))
-            return String(localized: "Awake until \(time) (\(left) left)")
+            text = String(localized: "Awake until \(time) (\(left) left)")
+        } else {
+            text = String(localized: "Awake indefinitely")
         }
-        return String(localized: "Awake indefinitely")
+        if origin == .automatic, !monitor.reasons.isEmpty {
+            text += " · " + String(localized: "Automatic: \(monitor.reasons.formatted(.list(type: .and)))")
+        }
+        return text
     }
 
     private func cursorText() -> String? {
         if isActive && settings.jiggleEnabled && sessionLocked {
             return String(localized: "Cursor: paused while the Mac is locked")
+        }
+        if isActive && settings.jiggleEnabled && focusPausesCursor && !focusPausesSession {
+            return String(localized: "Cursor: paused by a Focus")
         }
         switch jiggler.state {
         case .off:
@@ -316,6 +457,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.info(statusText()))
         if let cursor = cursorText() { menu.addItem(.info(cursor)) }
         if let lastError { menu.addItem(.info("⚠︎ " + lastError)) }
+        if !isActive && automation.suppressed && monitor.isTriggered {
+            menu.addItem(.info(String(localized: "Rules paused until they stop matching")))
+        }
         if jiggler.state == .needsPermission {
             menu.addItem(ActionItem(String(localized: "Allow Cursor Control…")) { [weak self] in
                 self?.showOnboarding()
@@ -373,6 +517,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.status.loginStatus = SMAppService.mainApp.status
         })
         menu.addItem(ActionItem(String(localized: "Settings…"), key: ",") { [weak self] in self?.showSettings() })
+        menu.addItem(ActionItem(String(localized: "About PíoPío")) { [weak self] in self?.showAbout() })
         menu.addItem(.separator())
         menu.addItem(ActionItem(String(localized: "Quit PíoPío"), key: "q") { NSApp.terminate(nil) })
     }

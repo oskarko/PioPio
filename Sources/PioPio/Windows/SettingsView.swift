@@ -13,6 +13,25 @@ final class RuntimeStatus {
 }
 
 struct SettingsView: View {
+    let settings: Preferences
+    let status: RuntimeStatus
+    let monitor: AutomationMonitor
+    let clearHistory: () -> Void
+
+    var body: some View {
+        TabView {
+            GeneralSettingsView(settings: settings, status: status)
+                .tabItem { Label("General", systemImage: "gearshape") }
+            AutomationSettingsView(settings: settings, monitor: monitor)
+                .tabItem { Label("Automation", systemImage: "wand.and.stars") }
+            HistorySettingsView(settings: settings, clear: clearHistory)
+                .tabItem { Label("History", systemImage: "chart.bar") }
+        }
+        .frame(width: 540, height: 600)
+    }
+}
+
+private struct GeneralSettingsView: View {
     @Bindable var settings: Preferences
     let status: RuntimeStatus
     @State private var loginError = false
@@ -31,7 +50,13 @@ struct SettingsView: View {
                         .font(.caption)
                         .foregroundStyle(.red)
                 }
+                Picker("Menu bar icon", selection: $settings.menuBarIcon) {
+                    ForEach(MenuBarIcon.allCases) { icon in
+                        Label(icon.title, systemImage: icon.symbolName(active: true)).tag(icon)
+                    }
+                }
                 Toggle("Show the time left next to the menu bar icon", isOn: $settings.showCountdown)
+                    .disabled(settings.menuBarIcon == .countdownOnly)
                 Toggle("Notify me when a session ends", isOn: $settings.notifyOnEnd)
                 Toggle("Resume the last session when PíoPío opens", isOn: $settings.restoreLastSession)
                 Toggle("Allow the display to sleep", isOn: $settings.allowDisplaySleep)
@@ -95,8 +120,6 @@ struct SettingsView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             status.loginStatus = SMAppService.mainApp.status
         }
-        .frame(width: 480)
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func seconds(_ keyPath: ReferenceWritableKeyPath<Preferences, TimeInterval>,
@@ -149,6 +172,18 @@ private struct SecondsField: View {
             }
         } label: {
             Text(title)
+        }
+    }
+}
+
+extension MenuBarIcon {
+    var title: LocalizedStringKey {
+        switch self {
+        case .bird: "Bird"
+        case .birdCircle: "Bird in a circle"
+        case .egg: "Egg"
+        case .dot: "Dot"
+        case .countdownOnly: "Time left only"
         }
     }
 }

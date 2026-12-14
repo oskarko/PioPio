@@ -10,10 +10,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/oskarko/PioPio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/oskarko/PioPio/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Platform" src="https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-6.2-orange">
-  <img alt="Languages" src="https://img.shields.io/badge/languages-English%20%C2%B7%20Espa%C3%B1ol-informational">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.2.0-yellow">
+  <img alt="Languages" src="https://img.shields.io/badge/languages-6-informational">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.3.0-yellow">
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
 </p>
 
@@ -62,8 +63,28 @@ fight a real mouse.**
   by default, or <kbd>P</kbd>, <kbd>.</kbd>, <kbd>Esc</kbd>, or none). PíoPío tells you if another app
   already owns it.
 - **Open at login** through `SMAppService`.
-- **Settings window** (SwiftUI) for everything above.
-- **English and Spanish**, following your macOS language.
+- **Automation rules** (optional): keep the Mac awake on its own, and let it sleep again when no rule
+  matches, while:
+  - chosen **apps** are running (Zoom, Teams, Xcode, a game…);
+  - chosen **processes** are running (`xcodebuild`, `ffmpeg`, `rsync`, or a PID);
+  - the **CPU** or the **network** stays busy (a sustained threshold, so short spikes are ignored);
+  - an event is under way in chosen **calendars** (read-only, on the Mac);
+  - a **weekly schedule** says so, for example 9:00 to 17:30 on weekdays;
+  - an **external display** is connected, or the Mac is on chosen **Wi-Fi networks**.
+
+  Sessions you start yourself always win, and if you stop an automatic session the rules wait until
+  they stop matching.
+- **Shortcuts** actions through App Intents: start (optionally for some minutes), stop, toggle, and
+  ask whether the Mac is being kept awake.
+- **URL scheme** for scripts and launchers: `piopio://start`, `piopio://start?minutes=30`,
+  `piopio://stop`, `piopio://toggle`.
+- **Control Center and menu bar control** (macOS 26 and later).
+- **Focus filter**: pause the cursor helper, or the whole session, in chosen Focus modes.
+- **Usage history**: time kept awake per day, as a chart of the last two weeks. It is stored only on
+  the Mac, kept for 90 days, and can be turned off or cleared.
+- **Menu bar icon** styles: bird, bird in a circle, egg, dot, or the time left only.
+- **Settings window** (SwiftUI) for everything above, and an **About** window.
+- **English, Spanish, German, French, Italian and Portuguese**, following your macOS language.
 
 ## How the cursor helper decides when to act
 
@@ -83,17 +104,25 @@ you're away.
 ## Requirements
 
 - macOS 14 Sonoma or later (tested on macOS 27)
-- Xcode 26 or its command line tools (Swift 6.2)
+- Control Center control: macOS 26 or later
+- To build: Xcode 26 or later (Swift 6.2) and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+  (`brew install xcodegen`)
 - **Accessibility** permission, only if you enable the simulated cursor activity
   (System Settings → Privacy & Security → Accessibility)
 - **Notifications** permission, only if you want the end-of-session alerts
+- **Calendars** permission, only for the calendar rule; **Location**, only for the Wi-Fi rule (macOS
+  hides the network name from apps without it; PíoPío never reads or stores where you are)
 
 ## Build and run
 
 ```sh
-./build.sh                 # builds build/PioPio.app
+./build.sh                 # generates the Xcode project and builds build/PioPio.app
 open build/PioPio.app
 ```
+
+The Xcode project is generated from `project.yml` with XcodeGen and is not checked in. To work in
+Xcode, run `xcodegen generate` and open `PioPio.xcodeproj`. The pure logic stays a Swift package,
+`PioPioCore`, which the app links.
 
 `build.sh` signs the app with the first *Apple Development* identity in your keychain. Signing with
 the same identity every time means macOS keeps the Accessibility permission across rebuilds.
@@ -117,41 +146,51 @@ For everyday use, copy `PioPio.app` to `/Applications` and turn on **Open at log
 
 ### The icon
 
-The icon is an Xcode icon set, `Resources/AppIcon.appiconset` (16 to 1024 px, already shaped as a
-macOS tile). `build.sh` turns it into `AppIcon.icns` with `iconutil`, and the set drops straight into
-an Xcode asset catalog when the project moves to Xcode for the App Store.
+The icon is an icon set inside the asset catalog, `Resources/Assets.xcassets/AppIcon.appiconset`
+(16 to 1024 px, already shaped as a macOS tile). Xcode compiles it into the app.
 
 ## Project layout
 
 ```
+project.yml                XcodeGen spec: the app, the control extension and their settings
+Package.swift              The PioPioCore package and its tests
 Sources/PioPioCore/        Pure logic, covered by unit tests
   IdlePolicy.swift         When the cursor helper may act (injected clock, idle time and position)
   BatteryGuard.swift       Battery rules that stop a session
+  Automation.swift         When rules start or stop a session; sustained thresholds; process lists
+  WeeklySchedule.swift     Weekly time ranges, including overnight ones
+  UsageHistory.swift       Seconds kept awake per day
+  MenuBarIcon.swift        Menu bar icon styles
   SavedSession.swift       The session to resume on launch
   HotKeyPreset.swift       Emergency stop shortcuts
   DurationText.swift       "1 h 30 min" and "1:05:09" labels
   Preferences.swift        Observable, UserDefaults-backed preferences
 Sources/PioPio/            The menu bar app
   main.swift               App entry point (accessory app, no Dock icon)
-  AppDelegate.swift        Status item, menu and session lifecycle
+  AppDelegate.swift        Status item, menu, session lifecycle and URL scheme
   SleepBlocker.swift       IOKit power assertion
   CursorJiggler.swift      Runs the idle policy and posts the 1 px nudge
   PowerSource.swift        Battery level and power source (IOKit)
   Notifier.swift           Local notifications with "extend" actions
   HotKey.swift             Carbon global hot key
   ActionItem.swift         Closure-based menu items
-  Windows/                 SwiftUI settings, custom session and onboarding windows
+  Automation/              Watches apps, processes, CPU, network, calendars, displays and Wi-Fi
+  Intents/                 Shortcuts actions and the Focus filter (App Intents)
+  Windows/                 SwiftUI settings, about, custom session and onboarding windows
+Sources/PioPioControl/     Control Center and menu bar control (WidgetKit extension)
 Tests/PioPioCoreTests/     Swift Testing suites
-Resources/                 Info.plist, AppIcon.appiconset and Localizable.xcstrings
-build.sh                   Build, bundle, compile strings and sign
+Resources/                 Info.plists, entitlements, asset catalog and String Catalogs
+build.sh                   Generate the project, build a universal app and sign it
 ```
 
 ## Localization
 
 English is the development language: the source strings are the keys. Translations live in
-`Resources/Localizable.xcstrings`, a String Catalog that `build.sh` compiles with `xcstringstool`.
-To add a language, add its translations to the catalog (Xcode opens it as a table), then add the
-language code to `CFBundleLocalizations` in `Resources/Info.plist`.
+String Catalogs: `Resources/Localizable.xcstrings` for the app, `Resources/InfoPlist.xcstrings` for
+the permission prompts and `Sources/PioPioControl/Localizable.xcstrings` for the control. Xcode
+compiles them and adds new strings when it builds. To add a language, add its translations to the
+catalogs (Xcode opens them as tables), then add the language code to `CFBundleLocalizations` in
+`Resources/Info.plist`.
 
 ## Roadmap
 
@@ -179,7 +218,7 @@ language code to `CFBundleLocalizations` in `Resources/Info.plist`.
 - [x] Remember and restore the last session on launch (opt-in)
 - [x] Onboarding window that explains the Accessibility permission
 
-### 🛠️ Since 0.2.0 (on `main`, next release)
+### ✅ v0.3: Automation and integration (done)
 
 - [x] The cursor helper pauses while the Mac is locked and lets the display sleep until unlock
 - [x] Keyboard, clicks and scroll count as real activity at once, even right after a nudge
@@ -187,37 +226,35 @@ language code to `CFBundleLocalizations` in `Resources/Info.plist`.
 - [x] Preferences are clamped on every change, not only on load
 - [x] Open at login status shared by the menu and Settings, always up to date
 - [x] Universal binary with the Hardened Runtime, ready for notarization
+- [x] Keep awake while chosen apps or processes are running
+- [x] Keep awake while the CPU or the network is busy
+- [x] Keep awake during calendar events (EventKit)
+- [x] Weekly schedule
+- [x] Rules for an external display or chosen Wi-Fi networks
+- [x] Shortcuts actions through App Intents (start, stop, toggle, status)
+- [x] URL scheme for scripts and launchers
+- [x] Control Center and menu bar control (WidgetKit)
+- [x] Focus filter
+- [x] Local usage history
+- [x] German, French, Italian and Portuguese
+- [x] VoiceOver labels for the new controls, the chart and the menu bar item
+- [x] Alternative menu bar icons
+- [x] About window
+- [x] Xcode project generated with XcodeGen
+- [x] GitHub Actions: build and test on every push
+
+Tried and dropped: a permission-free mode with `IOPMAssertionDeclareUserActivity`. On current macOS
+it does not reset the idle time that chat and meeting apps read, so the 1 px nudge stays.
 
 ### 🔭 v0.x: Future ideas
 
 Ideas for upcoming releases, tracked in the
 [v0.x milestone](https://github.com/oskarko/PioPio/milestone/4). Suggestions are welcome.
 
-**Smarter activity**
-- [ ] Permission-free mode: try `IOPMAssertionDeclareUserActivity` instead of moving the pointer
-- [ ] Keep awake while chosen apps are running (Zoom, Teams, Xcode, a game…)
-- [ ] Keep awake while a download, a build or a high-CPU process is running
-- [ ] Keep awake during calendar events (EventKit), such as meetings
-- [ ] Weekly schedule, for example 9:00 to 17:30 on weekdays
-- [ ] Rules for an external display or a specific Wi-Fi network
-
-**System integration**
-- [ ] Shortcuts actions through App Intents (start, stop, status)
-- [ ] URL scheme, such as `piopio://start?minutes=30`, for scripts and launchers
-- [ ] Control Center and menu bar control (WidgetKit controls)
-- [ ] Focus filter: pause the cursor helper in chosen Focus modes
-
 **Distribution**
-- [ ] GitHub Actions: build and test on every push
 - [ ] Notarized DMG on every release
 - [ ] Homebrew cask
 - [ ] Sparkle updates for the direct download
-
-**Polish**
-- [ ] Local usage history (time kept awake per day), never leaving the Mac
-- [ ] More languages: German, French, Portuguese, Italian
-- [ ] VoiceOver and keyboard navigation audit
-- [ ] Alternative menu bar icons
 
 ### 🚀 v1.0: Mac App Store
 
@@ -229,7 +266,7 @@ The app works today as a locally signed build. Shipping it on the Mac App Store 
 changes:
 
 **Project and signing**
-- [ ] Move from the SwiftPM-and-script build to an Xcode project (archive, upload, versioning)
+- [x] Move from the SwiftPM-and-script build to an Xcode project (XcodeGen)
 - [ ] Register the bundle ID and sign with the distribution certificate
 - [x] Universal binary (Apple silicon + Intel)
 - [x] Enable **Hardened Runtime**
@@ -240,11 +277,13 @@ changes:
       `CGRequestPostEventAccess()`, the sandbox-compatible way to post input events
 - [ ] Verify inside the sandbox that `CGEventSource.secondsSinceLastEventType` and the Carbon hot key
       still work
+- [ ] Check the automation rules inside the sandbox (process list, CPU and network counters, Wi-Fi
+      name)
 - [ ] Keep *Open at login* strictly opt-in (`SMAppService`), as App Review requires
 
 **Assets and metadata**
-- [ ] Move the icon into an asset catalog or Icon Composer file (light, dark and tinted variants for
-      current macOS)
+- [x] Move the icon into an asset catalog
+- [ ] Icon Composer file with light, dark and tinted variants for current macOS
 - [ ] Privacy manifest (`PrivacyInfo.xcprivacy`) declaring the `UserDefaults` required-reason API
 - [ ] App Privacy answers: **Data Not Collected**
 - [ ] Reserve the name in App Store Connect (confirm *PíoPío* is accepted, or add a subtitle)
