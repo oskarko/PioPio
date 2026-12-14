@@ -730,6 +730,16 @@
           }
         }
       }
+    },
+    "Could not switch the sleep mode; keeping the previous one.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo cambiar el modo de reposo; se mantiene el anterior."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

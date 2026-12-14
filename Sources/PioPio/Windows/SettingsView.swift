@@ -8,19 +8,20 @@ import SwiftUI
 @Observable
 final class RuntimeStatus {
     var hotKeyAvailable = true
+    /// Shared so the menu and the settings window never disagree about Open at Login.
+    var loginStatus = SMAppService.mainApp.status
 }
 
 struct SettingsView: View {
     @Bindable var settings: Preferences
     let status: RuntimeStatus
-    @State private var loginStatus = SMAppService.mainApp.status
     @State private var loginError = false
 
     var body: some View {
         Form {
             Section("General") {
                 Toggle("Open at login", isOn: openAtLogin)
-                if loginStatus == .requiresApproval {
+                if status.loginStatus == .requiresApproval {
                     Text("Allow PíoPío in System Settings → General → Login Items.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -92,7 +93,7 @@ struct SettingsView: View {
         // The window stays open while the user approves the login item in System
         // Settings, so refresh when the app becomes active again, not only on appear.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            loginStatus = SMAppService.mainApp.status
+            status.loginStatus = SMAppService.mainApp.status
         }
         .frame(width: 480)
         .fixedSize(horizontal: false, vertical: true)
@@ -109,7 +110,7 @@ struct SettingsView: View {
     /// position.
     private var openAtLogin: Binding<Bool> {
         Binding(
-            get: { loginStatus == .enabled },
+            get: { status.loginStatus == .enabled },
             set: { enabled in
                 do {
                     if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
@@ -117,7 +118,7 @@ struct SettingsView: View {
                 } catch {
                     loginError = true
                 }
-                loginStatus = SMAppService.mainApp.status
+                status.loginStatus = SMAppService.mainApp.status
             })
     }
 }

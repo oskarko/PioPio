@@ -13,7 +13,8 @@ public final class Preferences {
     public static let intervalRange: ClosedRange<TimeInterval> = 5...3600
     public static let thresholdRange: ClosedRange<TimeInterval> = 0...3600
     public static let batteryLevelRange: ClosedRange<Int> = 5...95
-    public static let customDurationRange: ClosedRange<TimeInterval> = 60...86_400
+    /// Matches what the custom-session view can pick: 5 min to 23 h 55 min.
+    public static let customDurationRange: ClosedRange<TimeInterval> = 300...86_100
 
     @ObservationIgnored public var onChange: ((Change) -> Void)?
     @ObservationIgnored private let defaults: UserDefaults

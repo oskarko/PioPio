@@ -29,8 +29,8 @@ if [[ -z "${PIOPIO_SIGN_IDENTITY:-}" ]]; then
 fi
 IDENTITY="${PIOPIO_SIGN_IDENTITY:--}"
 # Hardened Runtime, as required for notarization. Notarization also requires a secure
-# timestamp already in the signature, so add one when signing with a Developer ID.
-if [[ "$IDENTITY" == *"Developer ID"* ]]; then
+# timestamp already in the signature; add one for any real identity (ad-hoc cannot).
+if [[ "$IDENTITY" != "-" ]]; then
   codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
 else
   codesign --force --options runtime --sign "$IDENTITY" "$APP"

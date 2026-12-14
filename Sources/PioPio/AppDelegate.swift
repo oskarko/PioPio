@@ -57,10 +57,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         workspace.addObserver(self, selector: #selector(sessionDidBecomeActive),
                               name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
         let distributed = DistributedNotificationCenter.default()
+        // deliverImmediately: AppKit may otherwise suspend distributed notifications
+        // while this menu bar app is inactive, which is almost always.
         distributed.addObserver(self, selector: #selector(sessionDidResignActive),
-                                name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+                                name: Notification.Name("com.apple.screenIsLocked"), object: nil,
+                                suspensionBehavior: .deliverImmediately)
         distributed.addObserver(self, selector: #selector(sessionDidBecomeActive),
-                                name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
+                                name: Notification.Name("com.apple.screenIsUnlocked"), object: nil,
+                                suspensionBehavior: .deliverImmediately)
         sessionLocked = Self.screenIsLocked()
 
         if settings.restoreLastSession, let resume = settings.savedSession?.resume(now: Date()) {
@@ -108,7 +112,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if blocker.start(allowDisplaySleep: settings.allowDisplaySleep || sessionLocked) {
             lastError = nil
         } else {
-            lastError = String(localized: "macOS refused to keep the Mac awake. Try again.")
+            // The previous assertion is still held, so the Mac stays awake; only the
+            // display behaviour could not be switched.
+            lastError = String(localized: "Could not switch the sleep mode; keeping the previous one.")
         }
     }
 
@@ -350,7 +356,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
 
         let loginEnabled = SMAppService.mainApp.status == .enabled
-        menu.addItem(ActionItem(String(localized: "Open at Login"), checked: loginEnabled) {
+        menu.addItem(ActionItem(String(localized: "Open at Login"), checked: loginEnabled) { [weak self] in
             do {
                 if loginEnabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }
             } catch {
@@ -361,6 +367,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 alert.informativeText = String(localized: "macOS did not accept the change. Try again from System Settings → General → Login Items.")
                 alert.runModal()
             }
+            self?.status.loginStatus = SMAppService.mainApp.status
         })
         menu.addItem(ActionItem(String(localized: "Settings…"), key: ",") { [weak self] in self?.showSettings() })
         menu.addItem(.separator())

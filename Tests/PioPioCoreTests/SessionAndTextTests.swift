@@ -129,8 +129,8 @@ struct SettingsTests {
         settings.stopBelowLevel = 1
         #expect(settings.stopBelowLevel == Preferences.batteryLevelRange.lowerBound)
         settings.lastCustomDuration = 10
-        #expect(settings.lastCustomDuration == 60)
-        #expect(Preferences(defaults: defaults).lastCustomDuration == 60)
+        #expect(settings.lastCustomDuration == 300)
+        #expect(Preferences(defaults: defaults).lastCustomDuration == 300)
     }
 
     @Test func reportsWhatChanged() {
