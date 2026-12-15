@@ -32,6 +32,7 @@ struct AboutView: View {
 
             Text("Keeps your Mac awake, and present, for as long as you need.")
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
 
             VStack(spacing: 6) {
                 Text("For Mario and Elena, my two little chicks, who keep me awake when I should be resting. 🐣🐣")
@@ -52,16 +53,10 @@ struct AboutView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: 16) {
-                Link(destination: Self.website) {
-                    Label("oscargarrucho.com", systemImage: "globe")
-                }
-                Link(destination: Self.repository) {
-                    Label("Source code", systemImage: "chevron.left.forwardslash.chevron.right")
-                }
-                Link(destination: Self.issues) {
-                    Label("Report an issue", systemImage: "ladybug")
-                }
+            // One row when the labels fit, a column when a translation is too long for it.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) { links }
+                VStack(spacing: 8) { links }
             }
             .font(.callout)
 
@@ -71,5 +66,21 @@ struct AboutView: View {
         }
         .padding(24)
         .frame(width: 420)
+    }
+
+    @ViewBuilder
+    private var links: some View {
+        Link(destination: Self.website) {
+            Label("oscargarrucho.com", systemImage: "globe")
+        }
+        .fixedSize()
+        Link(destination: Self.repository) {
+            Label("Source code", systemImage: "chevron.left.forwardslash.chevron.right")
+        }
+        .fixedSize()
+        Link(destination: Self.issues) {
+            Label("Report an issue", systemImage: "ladybug")
+        }
+        .fixedSize()
     }
 }
