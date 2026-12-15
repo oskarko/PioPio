@@ -252,13 +252,20 @@ Ideas for upcoming releases, tracked in the
 [v0.x milestone](https://github.com/oskarko/PioPio/milestone/4). Suggestions are welcome.
 
 **Distribution**
-- [ ] Notarized DMG on every release
-- [ ] Homebrew cask
-- [ ] Sparkle updates for the direct download
+- [ ] Notarized DMG on every release ([#26](https://github.com/oskarko/PioPio/issues/26))
+- [ ] Homebrew cask ([#27](https://github.com/oskarko/PioPio/issues/27))
+- [ ] Sparkle updates for the direct download ([#28](https://github.com/oskarko/PioPio/issues/28))
 
 ### 🚀 v1.0: Mac App Store
 
-See [Mac App Store checklist](#mac-app-store-checklist) below.
+Tracked in the [v1.0 milestone](https://github.com/oskarko/PioPio/milestone/2):
+
+- [ ] App Sandbox and sandbox-safe event posting ([#11](https://github.com/oskarko/PioPio/issues/11))
+- [ ] App icon with light, dark and tinted variants (Icon Composer) ([#12](https://github.com/oskarko/PioPio/issues/12))
+- [ ] Privacy manifest and App Privacy answers ([#13](https://github.com/oskarko/PioPio/issues/13))
+- [ ] App Store Connect listing ([#14](https://github.com/oskarko/PioPio/issues/14))
+
+The full list is in the [Mac App Store checklist](#mac-app-store-checklist) below.
 
 ## Mac App Store checklist
 
@@ -272,7 +279,7 @@ changes:
 - [x] Enable **Hardened Runtime**
 
 **Sandbox and permissions**
-- [ ] Enable **App Sandbox** (required for the Mac App Store)
+- [ ] Enable **App Sandbox** (required for the Mac App Store) ([#11](https://github.com/oskarko/PioPio/issues/11))
 - [ ] Replace the `AXIsProcessTrusted` gate with `CGPreflightPostEventAccess()` /
       `CGRequestPostEventAccess()`, the sandbox-compatible way to post input events
 - [ ] Verify inside the sandbox that `CGEventSource.secondsSinceLastEventType` and the Carbon hot key
@@ -283,10 +290,12 @@ changes:
 
 **Assets and metadata**
 - [x] Move the icon into an asset catalog
-- [ ] Icon Composer file with light, dark and tinted variants for current macOS
+- [ ] Icon Composer file with light, dark and tinted variants for current macOS ([#12](https://github.com/oskarko/PioPio/issues/12))
 - [ ] Privacy manifest (`PrivacyInfo.xcprivacy`) declaring the `UserDefaults` required-reason API
+      ([#13](https://github.com/oskarko/PioPio/issues/13))
 - [ ] App Privacy answers: **Data Not Collected**
 - [ ] Reserve the name in App Store Connect (confirm *PíoPío* is accepted, or add a subtitle)
+      ([#14](https://github.com/oskarko/PioPio/issues/14))
 - [ ] Screenshots, description, keywords, category (*Utilities* or *Productivity*), pricing
 - [ ] Support URL and privacy policy URL
 - [ ] Review notes that explain why the app posts mouse events and how the user controls it
