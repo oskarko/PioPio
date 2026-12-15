@@ -13,7 +13,7 @@ struct PioPioControlBundle: WidgetBundle {
 /// hold the power assertion itself, so it asks the app through its URL scheme.
 struct KeepAwakeControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "com.dinoroco.piopio.toggle") {
+        StaticControlConfiguration(kind: "com.oscargarrucho.piopio.toggle") {
             ControlWidgetButton(action: ToggleThroughAppIntent()) {
                 Label("Keep Awake", systemImage: "bird.fill")
             }

@@ -9,7 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private(set) static weak var shared: AppDelegate?
 
     private var statusItem: NSStatusItem!
-    private let settings = Preferences()
+    private let settings = Preferences(defaults: LegacyDefaults.migrated())
     private let status = RuntimeStatus()
     private lazy var monitor = AutomationMonitor(settings: settings)
     private var automation = AutomationController()

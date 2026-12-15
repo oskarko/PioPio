@@ -2,7 +2,7 @@
 # The pure logic lives in the PioPioCore Swift package (Package.swift), which the app links.
 name: PioPio
 options:
-  bundleIdPrefix: com.dinoroco
+  bundleIdPrefix: com.oscargarrucho
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
@@ -41,7 +41,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: PioPio
-        PRODUCT_BUNDLE_IDENTIFIER: com.dinoroco.piopio
+        PRODUCT_BUNDLE_IDENTIFIER: com.oscargarrucho.piopio
         INFOPLIST_FILE: Resources/Info.plist
         CODE_SIGN_ENTITLEMENTS: Resources/PioPio.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -56,7 +56,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: PioPioControl
-        PRODUCT_BUNDLE_IDENTIFIER: com.dinoroco.piopio.control
+        PRODUCT_BUNDLE_IDENTIFIER: com.oscargarrucho.piopio.control
         INFOPLIST_FILE: Resources/PioPioControl-Info.plist
         CODE_SIGN_ENTITLEMENTS: Resources/PioPioControl.entitlements
         ENABLE_APP_SANDBOX: YES
