@@ -14,7 +14,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-6.2-orange">
   <img alt="Languages" src="https://img.shields.io/badge/languages-6-informational">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.3.0-yellow">
+  <a href="https://github.com/oskarko/PioPio/releases/latest"><img alt="Version" src="https://img.shields.io/badge/version-0.3.1-yellow"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
 </p>
 
@@ -100,6 +100,15 @@ Every second, a single timer:
 
 Those events reset the system idle timer, which is what chat and meeting apps read to decide when
 you're away.
+
+## Download
+
+Get the latest `PioPio-x.y.z.zip` from [Releases](https://github.com/oskarko/PioPio/releases/latest),
+unzip it and move `PioPio.app` to `/Applications`.
+
+The download is signed with a development certificate but **not notarized** yet, so macOS blocks it
+the first time ("cannot verify the developer"). Try to open it once, then click **Open Anyway** in
+System Settings → Privacy & Security.
 
 ## Requirements
 
@@ -242,6 +251,10 @@ catalogs (Xcode opens them as tables), then add the language code to `CFBundleLo
 - [x] About window
 - [x] Xcode project generated with XcodeGen
 - [x] GitHub Actions: build and test on every push
+
+**v0.3.1**
+- [x] About window: the tagline wraps instead of being cut off, and the links stack in a column when
+      a translation is too long for one row
 
 Tried and dropped: a permission-free mode with `IOPMAssertionDeclareUserActivity`. On current macOS
 it does not reset the idle time that chat and meeting apps read, so the 1 px nudge stays.
